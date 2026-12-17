@@ -84,17 +84,26 @@ export default function Sidebar({ currentPage, onNavigate, user, onLogout }: Sid
           const isActive = currentPage === item.page;
 
           return (
-            <button
+            <motion.button
               key={item.page}
               onClick={() => onNavigate(item.page)}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all group relative text-left cursor-pointer"
+              whileHover={{ x: 3 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 25 }}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors group relative text-left cursor-pointer"
               style={{
-                background: isActive ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
                 color: isActive ? '#a5b4fc' : '#94a3b8',
-                border: `1px solid ${isActive ? 'rgba(99, 102, 241, 0.3)' : 'transparent'}`,
               }}
             >
-              <div className="flex-shrink-0 transition-transform group-hover:scale-110">
+              {isActive && (
+                <motion.div
+                  layoutId="sidebarActivePill"
+                  className="absolute inset-0 rounded-xl bg-indigo-500/15 border border-indigo-500/30"
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                />
+              )}
+
+              <div className="relative z-10 flex-shrink-0 transition-transform group-hover:scale-110">
                 <Icon
                   size={18}
                   weight={isActive ? 'duotone' : 'regular'}
@@ -102,21 +111,24 @@ export default function Sidebar({ currentPage, onNavigate, user, onLogout }: Sid
                 />
               </div>
 
-              <span className="truncate">{item.label}</span>
+              <span className="relative z-10 truncate font-medium">{item.label}</span>
 
               {isActive && (
-                <div
-                  className="absolute right-2.5 w-1.5 h-1.5 rounded-full bg-indigo-400 shadow-[0_0_6px_#818cf8]"
+                <motion.div
+                  layoutId="sidebarActiveDot"
+                  className="relative z-10 ml-auto w-1.5 h-1.5 rounded-full bg-indigo-400 shadow-[0_0_8px_#818cf8]"
                 />
               )}
-            </button>
+            </motion.button>
           );
         })}
       </nav>
 
       {/* Footer Profile & Logout */}
       <div className="p-3 border-t space-y-2" style={{ borderColor: '#2d3748' }}>
-        <button
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => onNavigate('profile')}
           className="w-full flex items-center gap-3 rounded-xl p-2 transition-all hover:bg-white/5 cursor-pointer text-left"
         >
@@ -130,9 +142,11 @@ export default function Sidebar({ currentPage, onNavigate, user, onLogout }: Sid
             <div className="text-xs font-semibold truncate text-slate-200">{user.name.split(' ')[0]}</div>
             <div className="text-[10px] truncate text-slate-500 font-mono">{user.rollNo}</div>
           </div>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
           onClick={onLogout}
           className="w-full flex items-center justify-center gap-2 text-xs py-2 rounded-xl transition-all cursor-pointer hover:bg-rose-500/15"
           style={{
@@ -143,7 +157,7 @@ export default function Sidebar({ currentPage, onNavigate, user, onLogout }: Sid
         >
           <SignOut size={14} weight="bold" />
           <span>Sign Out</span>
-        </button>
+        </motion.button>
       </div>
     </aside>
   );

@@ -254,6 +254,29 @@ export const leetcodeApi = {
   updateDailyStatus: (data: { date: string; problemNumber?: string; title: string; titleSlug: string; difficulty: string; status: string }) =>
     api.post<{ record: any }>('/leetcode/daily/status', data),
   getHistory: () => api.get<any>('/leetcode/history'),
+  getTopics: () => api.get<{ topics: any[] }>('/leetcode/topics'),
+  getProblems: (params?: Record<string, string>) => {
+    const qs = params ? new URLSearchParams(params).toString() : '';
+    return api.get<{ topic: any; stats: any; problems: any[] }>(`/leetcode/problems${qs ? `?${qs}` : ''}`);
+  },
+  updatePracticeStatus: (data: {
+    problemId?: string;
+    title: string;
+    titleSlug: string;
+    difficulty: string;
+    topic: string;
+    level?: string;
+    status: 'todo' | 'attempted' | 'solved';
+    notes?: string;
+    sheets?: string[];
+    companies?: string[];
+  }) => api.post<{ record: any; message: string }>('/leetcode/practice/status', data),
+  getPracticeLog: (params?: Record<string, string>) => {
+    const qs = params ? new URLSearchParams(params).toString() : '';
+    return api.get<{ records: any[]; summary: any }>(`/leetcode/practice/log${qs ? `?${qs}` : ''}`);
+  },
+  syncPractice: () => api.post<{ syncedCount: number; totalSolvedDetected: number; username: string }>('/leetcode/practice/sync', {}),
+  getPrepGuide: () => api.get<{ guide: any }>('/leetcode/prep-guide'),
 };
 
 // Self Study API

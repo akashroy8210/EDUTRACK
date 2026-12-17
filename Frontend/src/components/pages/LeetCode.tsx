@@ -1,5 +1,16 @@
 import { useState, useEffect, useMemo } from 'react';
-import { AppState, UserProfile, LeetCodeDailyProblem, LeetCodeProfile, LeetCodeDailyRecord, LeetCodeHistory } from '@/data/types';
+import {
+  AppState,
+  UserProfile,
+  LeetCodeDailyProblem,
+  LeetCodeProfile,
+  LeetCodeDailyRecord,
+  LeetCodeHistory,
+  DsaTopic,
+  DsaProblem,
+  PracticeLogRecord,
+  PrepGuide,
+} from '@/data/types';
 import { leetcodeApi, profileApi } from '@/api/client';
 import { toast } from 'sonner';
 import {
@@ -16,14 +27,28 @@ import {
   CircleNotch,
   Timer,
   WarningCircle,
-  PencilSimple,
   CalendarCheck,
   Check,
-  Shuffle,
-  BookmarksSimple,
+  MagnifyingGlass,
+  GraduationCap,
+  Buildings,
+  Hash,
+  Repeat,
+  Stack as StackIcon,
+  TreeStructure,
+  GitFork,
+  ChartBar,
+  TrendUp,
+  ArrowBendDownLeft,
+  ShareNetwork,
+  SquaresFour,
+  Binary,
+  BookOpen,
+  X,
+  NotePencil,
   SlidersHorizontal,
-  CheckSquareOffset,
-  Compass,
+  ArrowLeft,
+  CaretRight,
 } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -33,7 +58,7 @@ interface Props {
   onNavigateToProfile?: () => void;
 }
 
-const DIFFICULTY_COLORS = {
+const DIFFICULTY_COLORS: Record<string, { color: string; bg: string; border: string }> = {
   Easy: {
     color: '#10b981',
     bg: 'rgba(16, 185, 129, 0.12)',
@@ -51,121 +76,33 @@ const DIFFICULTY_COLORS = {
   },
 };
 
-export interface SyllabusStage {
-  id: string;
-  name: string;
-  level: number;
-  description: string;
-}
-
-export interface CuratedPracticeProblem {
-  id: number;
-  title: string;
-  titleSlug: string;
-  difficulty: 'Easy' | 'Medium';
-  stageLevel: number;
-  stageName: string;
-  tags: string[];
-  acceptance: string;
-}
-
-export const SYLLABUS_STAGES: SyllabusStage[] = [
-  { id: 'arrays', name: 'Stage 1: Arrays & Hashing', level: 1, description: 'Hash maps, frequency counters, prefix sums' },
-  { id: 'two-pointers', name: 'Stage 2: Two Pointers & Sliding Window', level: 2, description: 'Subarrays, palindromes, window expansion' },
-  { id: 'stack-queue', name: 'Stage 3: Stacks & Queues', level: 3, description: 'LIFO evaluation, monotonic stacks, bracket validation' },
-  { id: 'linked-list', name: 'Stage 4: Linked Lists', level: 4, description: 'Pointers, slow-fast runners, list reversals' },
-  { id: 'binary-search', name: 'Stage 5: Binary Search', level: 5, description: 'Logarithmic search, rotated arrays, condition search' },
-  { id: 'trees', name: 'Stage 6: Binary Trees & BST', level: 6, description: 'DFS, BFS traversals, BST properties, LCA' },
-  { id: 'heaps', name: 'Stage 7: Heaps & Priority Queues', level: 7, description: 'Top-K elements, min-heaps, max-heaps' },
-  { id: 'graphs', name: 'Stage 8: Graphs (BFS & DFS)', level: 8, description: 'Matrix exploration, connected components, topo sort' },
-  { id: 'dp', name: 'Stage 9: Dynamic Programming', level: 9, description: '1D & 2D memoization, tabulation, subproblems' },
-  { id: 'all', name: 'Stage 10: Complete Syllabus (All DSA)', level: 10, description: 'All topics including backtracking, greedy, and bit math' },
-];
-
-export const CURATED_PROBLEMS: CuratedPracticeProblem[] = [
-  // Stage 1: Arrays & Hashing
-  { id: 1, title: 'Two Sum', titleSlug: 'two-sum', difficulty: 'Easy', stageLevel: 1, stageName: 'Arrays & Hashing', tags: ['Array', 'Hash Table'], acceptance: '54.2%' },
-  { id: 217, title: 'Contains Duplicate', titleSlug: 'contains-duplicate', difficulty: 'Easy', stageLevel: 1, stageName: 'Arrays & Hashing', tags: ['Array', 'Hash Table'], acceptance: '62.1%' },
-  { id: 242, title: 'Valid Anagram', titleSlug: 'valid-anagram', difficulty: 'Easy', stageLevel: 1, stageName: 'Arrays & Hashing', tags: ['Hash Table', 'String'], acceptance: '65.4%' },
-  { id: 49, title: 'Group Anagrams', titleSlug: 'group-anagrams', difficulty: 'Medium', stageLevel: 1, stageName: 'Arrays & Hashing', tags: ['Array', 'Hash Table', 'Sorting'], acceptance: '69.1%' },
-  { id: 238, title: 'Product of Array Except Self', titleSlug: 'product-of-array-except-self', difficulty: 'Medium', stageLevel: 1, stageName: 'Arrays & Hashing', tags: ['Array', 'Prefix Sum'], acceptance: '66.8%' },
-  { id: 128, title: 'Longest Consecutive Sequence', titleSlug: 'longest-consecutive-sequence', difficulty: 'Medium', stageLevel: 1, stageName: 'Arrays & Hashing', tags: ['Array', 'Hash Table', 'Union Find'], acceptance: '47.9%' },
-
-  // Stage 2: Two Pointers & Sliding Window
-  { id: 125, title: 'Valid Palindrome', titleSlug: 'valid-palindrome', difficulty: 'Easy', stageLevel: 2, stageName: 'Two Pointers & Sliding Window', tags: ['Two Pointers', 'String'], acceptance: '48.3%' },
-  { id: 167, title: 'Two Sum II - Input Array Is Sorted', titleSlug: 'two-sum-ii-input-array-is-sorted', difficulty: 'Medium', stageLevel: 2, stageName: 'Two Pointers & Sliding Window', tags: ['Array', 'Two Pointers', 'Binary Search'], acceptance: '61.2%' },
-  { id: 15, title: '3Sum', titleSlug: '3sum', difficulty: 'Medium', stageLevel: 2, stageName: 'Two Pointers & Sliding Window', tags: ['Array', 'Two Pointers', 'Sorting'], acceptance: '35.8%' },
-  { id: 11, title: 'Container With Most Water', titleSlug: 'container-with-most-water', difficulty: 'Medium', stageLevel: 2, stageName: 'Two Pointers & Sliding Window', tags: ['Array', 'Two Pointers', 'Greedy'], acceptance: '56.4%' },
-  { id: 121, title: 'Best Time to Buy and Sell Stock', titleSlug: 'best-time-to-buy-and-sell-stock', difficulty: 'Easy', stageLevel: 2, stageName: 'Two Pointers & Sliding Window', tags: ['Array', 'Sliding Window'], acceptance: '54.7%' },
-  { id: 3, title: 'Longest Substring Without Repeating Characters', titleSlug: 'longest-substring-without-repeating-characters', difficulty: 'Medium', stageLevel: 2, stageName: 'Two Pointers & Sliding Window', tags: ['Hash Table', 'Sliding Window'], acceptance: '35.6%' },
-  { id: 424, title: 'Longest Repeating Character Replacement', titleSlug: 'longest-repeating-character-replacement', difficulty: 'Medium', stageLevel: 2, stageName: 'Two Pointers & Sliding Window', tags: ['Hash Table', 'Sliding Window'], acceptance: '55.3%' },
-
-  // Stage 3: Stacks & Queues
-  { id: 20, title: 'Valid Parentheses', titleSlug: 'valid-parentheses', difficulty: 'Easy', stageLevel: 3, stageName: 'Stacks & Queues', tags: ['String', 'Stack'], acceptance: '41.5%' },
-  { id: 155, title: 'Min Stack', titleSlug: 'min-stack', difficulty: 'Medium', stageLevel: 3, stageName: 'Stacks & Queues', tags: ['Stack', 'Design'], acceptance: '54.8%' },
-  { id: 150, title: 'Evaluate Reverse Polish Notation', titleSlug: 'evaluate-reverse-polish-notation', difficulty: 'Medium', stageLevel: 3, stageName: 'Stacks & Queues', tags: ['Array', 'Math', 'Stack'], acceptance: '52.4%' },
-  { id: 739, title: 'Daily Temperatures', titleSlug: 'daily-temperatures', difficulty: 'Medium', stageLevel: 3, stageName: 'Stacks & Queues', tags: ['Array', 'Stack', 'Monotonic Stack'], acceptance: '67.2%' },
-  { id: 853, title: 'Car Fleet', titleSlug: 'car-fleet', difficulty: 'Medium', stageLevel: 3, stageName: 'Stacks & Queues', tags: ['Array', 'Stack', 'Sorting'], acceptance: '51.6%' },
-
-  // Stage 4: Linked Lists
-  { id: 206, title: 'Reverse Linked List', titleSlug: 'reverse-linked-list', difficulty: 'Easy', stageLevel: 4, stageName: 'Linked Lists', tags: ['Linked List', 'Recursion'], acceptance: '78.4%' },
-  { id: 21, title: 'Merge Two Sorted Lists', titleSlug: 'merge-two-sorted-lists', difficulty: 'Easy', stageLevel: 4, stageName: 'Linked Lists', tags: ['Linked List', 'Recursion'], acceptance: '65.2%' },
-  { id: 141, title: 'Linked List Cycle', titleSlug: 'linked-list-cycle', difficulty: 'Easy', stageLevel: 4, stageName: 'Linked Lists', tags: ['Hash Table', 'Linked List', 'Two Pointers'], acceptance: '51.3%' },
-  { id: 143, title: 'Reorder List', titleSlug: 'reorder-list', difficulty: 'Medium', stageLevel: 4, stageName: 'Linked Lists', tags: ['Linked List', 'Two Pointers', 'Stack'], acceptance: '58.7%' },
-  { id: 19, title: 'Remove Nth Node From End of List', titleSlug: 'remove-nth-node-from-end-of-list', difficulty: 'Medium', stageLevel: 4, stageName: 'Linked Lists', tags: ['Linked List', 'Two Pointers'], acceptance: '47.2%' },
-  { id: 138, title: 'Copy List with Random Pointer', titleSlug: 'copy-list-with-random-pointer', difficulty: 'Medium', stageLevel: 4, stageName: 'Linked Lists', tags: ['Hash Table', 'Linked List'], acceptance: '58.6%' },
-
-  // Stage 5: Binary Search
-  { id: 704, title: 'Binary Search', titleSlug: 'binary-search', difficulty: 'Easy', stageLevel: 5, stageName: 'Binary Search', tags: ['Array', 'Binary Search'], acceptance: '58.9%' },
-  { id: 74, title: 'Search a 2D Matrix', titleSlug: 'search-a-2d-matrix', difficulty: 'Medium', stageLevel: 5, stageName: 'Binary Search', tags: ['Array', 'Binary Search', 'Matrix'], acceptance: '51.3%' },
-  { id: 875, title: 'Koko Eating Bananas', titleSlug: 'koko-eating-bananas', difficulty: 'Medium', stageLevel: 5, stageName: 'Binary Search', tags: ['Array', 'Binary Search'], acceptance: '50.8%' },
-  { id: 153, title: 'Find Minimum in Rotated Sorted Array', titleSlug: 'find-minimum-in-rotated-sorted-array', difficulty: 'Medium', stageLevel: 5, stageName: 'Binary Search', tags: ['Array', 'Binary Search'], acceptance: '51.9%' },
-  { id: 33, title: 'Search in Rotated Sorted Array', titleSlug: 'search-in-rotated-sorted-array', difficulty: 'Medium', stageLevel: 5, stageName: 'Binary Search', tags: ['Array', 'Binary Search'], acceptance: '41.7%' },
-
-  // Stage 6: Binary Trees & BST
-  { id: 226, title: 'Invert Binary Tree', titleSlug: 'invert-binary-tree', difficulty: 'Easy', stageLevel: 6, stageName: 'Binary Trees & BST', tags: ['Tree', 'DFS', 'BFS'], acceptance: '78.9%' },
-  { id: 104, title: 'Maximum Depth of Binary Tree', titleSlug: 'maximum-depth-of-binary-tree', difficulty: 'Easy', stageLevel: 6, stageName: 'Binary Trees & BST', tags: ['Tree', 'DFS'], acceptance: '76.5%' },
-  { id: 100, title: 'Same Tree', titleSlug: 'same-tree', difficulty: 'Easy', stageLevel: 6, stageName: 'Binary Trees & BST', tags: ['Tree', 'DFS'], acceptance: '62.8%' },
-  { id: 572, title: 'Subtree of Another Tree', titleSlug: 'subtree-of-another-tree', difficulty: 'Easy', stageLevel: 6, stageName: 'Binary Trees & BST', tags: ['Tree', 'DFS'], acceptance: '48.6%' },
-  { id: 235, title: 'Lowest Common Ancestor of a BST', titleSlug: 'lowest-common-ancestor-of-a-binary-search-tree', difficulty: 'Medium', stageLevel: 6, stageName: 'Binary Trees & BST', tags: ['Tree', 'DFS', 'BST'], acceptance: '65.3%' },
-  { id: 102, title: 'Binary Tree Level Order Traversal', titleSlug: 'binary-tree-level-order-traversal', difficulty: 'Medium', stageLevel: 6, stageName: 'Binary Trees & BST', tags: ['Tree', 'BFS'], acceptance: '68.4%' },
-  { id: 98, title: 'Validate Binary Search Tree', titleSlug: 'validate-binary-search-tree', difficulty: 'Medium', stageLevel: 6, stageName: 'Binary Trees & BST', tags: ['Tree', 'DFS', 'BST'], acceptance: '33.7%' },
-  { id: 230, title: 'Kth Smallest Element in a BST', titleSlug: 'kth-smallest-element-in-a-bst', difficulty: 'Medium', stageLevel: 6, stageName: 'Binary Trees & BST', tags: ['Tree', 'DFS', 'BST'], acceptance: '73.6%' },
-
-  // Stage 7: Heaps & Priority Queues
-  { id: 1046, title: 'Last Stone Weight', titleSlug: 'last-stone-weight', difficulty: 'Easy', stageLevel: 7, stageName: 'Heaps & Priority Queues', tags: ['Array', 'Heap'], acceptance: '66.2%' },
-  { id: 703, title: 'Kth Largest Element in a Stream', titleSlug: 'kth-largest-element-in-a-stream', difficulty: 'Easy', stageLevel: 7, stageName: 'Heaps & Priority Queues', tags: ['Tree', 'Design', 'Heap'], acceptance: '58.4%' },
-  { id: 215, title: 'Kth Largest Element in an Array', titleSlug: 'kth-largest-element-in-an-array', difficulty: 'Medium', stageLevel: 7, stageName: 'Heaps & Priority Queues', tags: ['Array', 'Heap'], acceptance: '67.8%' },
-  { id: 973, title: 'K Closest Points to Origin', titleSlug: 'k-closest-points-to-origin', difficulty: 'Medium', stageLevel: 7, stageName: 'Heaps & Priority Queues', tags: ['Array', 'Math', 'Heap'], acceptance: '67.1%' },
-  { id: 208, title: 'Implement Trie (Prefix Tree)', titleSlug: 'implement-trie-prefix-tree', difficulty: 'Medium', stageLevel: 7, stageName: 'Heaps & Priority Queues', tags: ['Hash Table', 'Trie'], acceptance: '66.2%' },
-
-  // Stage 8: Graphs (BFS & DFS)
-  { id: 200, title: 'Number of Islands', titleSlug: 'number-of-islands', difficulty: 'Medium', stageLevel: 8, stageName: 'Graphs (BFS & DFS)', tags: ['Array', 'DFS', 'BFS', 'Matrix'], acceptance: '60.3%' },
-  { id: 695, title: 'Max Area of Island', titleSlug: 'max-area-of-island', difficulty: 'Medium', stageLevel: 8, stageName: 'Graphs (BFS & DFS)', tags: ['Array', 'DFS', 'BFS', 'Matrix'], acceptance: '73.1%' },
-  { id: 133, title: 'Clone Graph', titleSlug: 'clone-graph', difficulty: 'Medium', stageLevel: 8, stageName: 'Graphs (BFS & DFS)', tags: ['Hash Table', 'DFS', 'BFS', 'Graph'], acceptance: '58.2%' },
-  { id: 417, title: 'Pacific Atlantic Water Flow', titleSlug: 'pacific-atlantic-water-flow', difficulty: 'Medium', stageLevel: 8, stageName: 'Graphs (BFS & DFS)', tags: ['Array', 'DFS', 'BFS', 'Matrix'], acceptance: '56.4%' },
-  { id: 207, title: 'Course Schedule', titleSlug: 'course-schedule', difficulty: 'Medium', stageLevel: 8, stageName: 'Graphs (BFS & DFS)', tags: ['DFS', 'BFS', 'Graph', 'Topological Sort'], acceptance: '48.7%' },
-
-  // Stage 9: Dynamic Programming
-  { id: 70, title: 'Climbing Stairs', titleSlug: 'climbing-stairs', difficulty: 'Easy', stageLevel: 9, stageName: 'Dynamic Programming', tags: ['Math', 'DP', 'Memoization'], acceptance: '53.6%' },
-  { id: 746, title: 'Min Cost Climbing Stairs', titleSlug: 'min-cost-climbing-stairs', difficulty: 'Easy', stageLevel: 9, stageName: 'Dynamic Programming', tags: ['Array', 'DP'], acceptance: '67.2%' },
-  { id: 198, title: 'House Robber', titleSlug: 'house-robber', difficulty: 'Medium', stageLevel: 9, stageName: 'Dynamic Programming', tags: ['Array', 'DP'], acceptance: '51.4%' },
-  { id: 213, title: 'House Robber II', titleSlug: 'house-robber-ii', difficulty: 'Medium', stageLevel: 9, stageName: 'Dynamic Programming', tags: ['Array', 'DP'], acceptance: '42.8%' },
-  { id: 322, title: 'Coin Change', titleSlug: 'coin-change', difficulty: 'Medium', stageLevel: 9, stageName: 'Dynamic Programming', tags: ['Array', 'DP', 'BFS'], acceptance: '45.3%' },
-  { id: 300, title: 'Longest Increasing Subsequence', titleSlug: 'longest-increasing-subsequence', difficulty: 'Medium', stageLevel: 9, stageName: 'Dynamic Programming', tags: ['Array', 'Binary Search', 'DP'], acceptance: '56.4%' },
-
-  // Stage 10: Complete Syllabus (Backtracking, Greedy, Bits & Advanced)
-  { id: 78, title: 'Subsets', titleSlug: 'subsets', difficulty: 'Medium', stageLevel: 10, stageName: 'Backtracking & Greedy', tags: ['Array', 'Backtracking'], acceptance: '79.4%' },
-  { id: 39, title: 'Combination Sum', titleSlug: 'combination-sum', difficulty: 'Medium', stageLevel: 10, stageName: 'Backtracking & Greedy', tags: ['Array', 'Backtracking'], acceptance: '73.2%' },
-  { id: 53, title: 'Maximum Subarray', titleSlug: 'maximum-subarray', difficulty: 'Medium', stageLevel: 10, stageName: 'Backtracking & Greedy', tags: ['Array', 'DP'], acceptance: '51.8%' },
-  { id: 55, title: 'Jump Game', titleSlug: 'jump-game', difficulty: 'Medium', stageLevel: 10, stageName: 'Backtracking & Greedy', tags: ['Array', 'DP', 'Greedy'], acceptance: '39.5%' },
-  { id: 136, title: 'Single Number', titleSlug: 'single-number', difficulty: 'Easy', stageLevel: 10, stageName: 'Bit Manipulation & Math', tags: ['Array', 'Bit Manipulation'], acceptance: '74.2%' },
-  { id: 191, title: 'Number of 1 Bits', titleSlug: 'number-of-1-bits', difficulty: 'Easy', stageLevel: 10, stageName: 'Bit Manipulation & Math', tags: ['Divide & Conquer', 'Bit Manipulation'], acceptance: '73.5%' },
-];
+const TOPIC_ICONS: Record<string, React.ElementType> = {
+  arrays: ListBullets,
+  string: Hash,
+  hashing: Hash,
+  recursion: Repeat,
+  stack: StackIcon,
+  queue: StackIcon,
+  'linked-list': ListBullets,
+  'binary-search': MagnifyingGlass,
+  trees: TreeStructure,
+  bst: GitFork,
+  heap: ChartBar,
+  greedy: TrendUp,
+  backtracking: ArrowBendDownLeft,
+  graphs: ShareNetwork,
+  dp: SquaresFour,
+  trie: TreeStructure,
+  'bit-manipulation': Binary,
+};
 
 export default function LeetCode({ state, onUpdateUser }: Props) {
   const currentUsername = state.user.leetcodeUsername || '';
 
+  // Main Page View Mode: 'practice' vs 'prep-guide' (Slidable full view)
+  const [activeMainView, setActiveMainView] = useState<'practice' | 'prep-guide'>('practice');
+
+  // Daily Challenge & Profile States
   const [daily, setDaily] = useState<LeetCodeDailyProblem | null>(null);
   const [profile, setProfile] = useState<LeetCodeProfile | null>(null);
   const [history, setHistory] = useState<LeetCodeHistory | null>(null);
@@ -173,50 +110,64 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
   const [isLoadingDaily, setIsLoadingDaily] = useState(true);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
-  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isUpdatingDailyStatus, setIsUpdatingDailyStatus] = useState(false);
 
-  // Connect Account Modal
+  // Modals
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [connectInput, setConnectInput] = useState('');
   const [isConnecting, setIsConnecting] = useState(false);
 
-  // View Complete History Modal
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyFilter, setHistoryFilter] = useState<'all' | 'solved' | 'attempted' | 'not-started'>('all');
 
-  // Curated 5 Practice Problems States
-  const [selectedSyllabusLevel, setSelectedSyllabusLevel] = useState<number>(4);
-  const [syllabusScopeMode, setSyllabusScopeMode] = useState<'upto' | 'exact'>('upto');
-  const [difficultyFilter, setDifficultyFilter] = useState<'all' | 'Easy' | 'Medium'>('all');
-  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
-  const [practiceStatus, setPracticeStatus] = useState<Record<number, 'todo' | 'attempted' | 'solved'>>(() => {
-    try {
-      const saved = localStorage.getItem('edutrack_leetcode_practice_status');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
+  // SDE & OA Preparation Guide States
+  const [prepGuideTab, setPrepGuideTab] = useState<'sheets' | 'oa' | 'interview'>('sheets');
+  const [prepGuideData, setPrepGuideData] = useState<PrepGuide | null>(null);
+  const [isLoadingPrepGuide, setIsLoadingPrepGuide] = useState(false);
 
-  // Automatically marks problem as attempted when student clicks Solve
-  const handleMarkAttempted = (problemId: number) => {
-    setPracticeStatus(prev => {
-      if (prev[problemId] === 'solved') return prev;
-      const next = { ...prev, [problemId]: 'attempted' as const };
-      try {
-        localStorage.setItem('edutrack_leetcode_practice_status', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
+  // Practice & Dynamic Topics States
+  const [topics, setTopics] = useState<DsaTopic[]>([]);
+  const [selectedTopic, setSelectedTopic] = useState<string>('arrays');
+  const [practiceProblems, setPracticeProblems] = useState<DsaProblem[]>([]);
+  const [practiceStats, setPracticeStats] = useState<{
+    total: number;
+    solved: number;
+    attempted: number;
+    unsolved: number;
+    completionRate: number;
+  }>({ total: 0, solved: 0, attempted: 0, unsolved: 0, completionRate: 0 });
 
-  // Real-time Countdown to Next UTC Midnight Daily Problem
+  const [isLoadingProblems, setIsLoadingProblems] = useState(true);
+
+  // Practice Filters
+  const [selectedLevel, setSelectedLevel] = useState<'all' | 'basic' | 'intermediate' | 'advanced'>('all');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<'all' | 'Easy' | 'Medium' | 'Hard'>('all');
+  const [selectedSheet, setSelectedSheet] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Active View Tab inside Practice: 'unsolved' vs 'log' (Separation of solved vs unsolved)
+  const [practiceViewTab, setPracticeViewTab] = useState<'unsolved' | 'log'>('unsolved');
+
+  // Solved Practice Log States
+  const [practiceLog, setPracticeLog] = useState<PracticeLogRecord[]>([]);
+  const [practiceLogSummary, setPracticeLogSummary] = useState<any>(null);
+  const [isLoadingPracticeLog, setIsLoadingPracticeLog] = useState(false);
+  const [logSearchQuery, setLogSearchQuery] = useState('');
+
+  // Notes Modal for Practice
+  const [activeNoteProblem, setActiveNoteProblem] = useState<DsaProblem | null>(null);
+  const [problemNoteText, setProblemNoteText] = useState('');
+  const [isSavingNote, setIsSavingNote] = useState(false);
+
+  // Profile Syncing
+  const [isSyncingProfile, setIsSyncingProfile] = useState(false);
+
+  // Countdown to Next UTC Midnight Daily Problem
   const [countdown, setCountdown] = useState({ hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
     function calculateTimeUntilNextDaily() {
       const now = new Date();
-      // Next midnight UTC
       const nextUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
       const diffMs = Math.max(0, nextUtc.getTime() - now.getTime());
 
@@ -232,7 +183,7 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
     return () => clearInterval(interval);
   }, []);
 
-  // Fetch Daily Problem
+  // Fetch Daily Challenge
   const fetchDaily = async () => {
     setIsLoadingDaily(true);
     try {
@@ -281,22 +232,106 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
     }
   };
 
+  // Fetch DSA Topics
+  const fetchTopics = async () => {
+    try {
+      const res = await leetcodeApi.getTopics();
+      if (res?.topics) {
+        setTopics(res.topics);
+      }
+    } catch (err: any) {
+      console.warn('Could not fetch DSA topics:', err?.message);
+    }
+  };
+
+  // Fetch Practice Problems for selected topic and filters
+  const fetchProblems = async () => {
+    setIsLoadingProblems(true);
+    try {
+      const params: Record<string, string> = {
+        topic: selectedTopic,
+        statusFilter: 'unsolved', // STRICTLY UNSOLVED ONLY FOR PRACTICE QUEUE!
+      };
+      if (selectedLevel !== 'all') params.level = selectedLevel;
+      if (selectedDifficulty !== 'all') params.difficulty = selectedDifficulty;
+      if (selectedSheet !== 'all') params.sheet = selectedSheet;
+      if (searchQuery.trim()) params.search = searchQuery.trim();
+
+      const res = await leetcodeApi.getProblems(params);
+      if (res) {
+        setPracticeProblems(res.problems || []);
+        if (res.stats) setPracticeStats(res.stats);
+      }
+    } catch (err: any) {
+      console.warn('Could not fetch practice problems:', err?.message);
+    } finally {
+      setIsLoadingProblems(false);
+    }
+  };
+
+  // Fetch Solved Practice Log
+  const fetchPracticeLog = async () => {
+    setIsLoadingPracticeLog(true);
+    try {
+      const params: Record<string, string> = {};
+      if (selectedTopic !== 'all') params.topic = selectedTopic;
+      if (logSearchQuery.trim()) params.search = logSearchQuery.trim();
+
+      const res = await leetcodeApi.getPracticeLog(params);
+      if (res) {
+        setPracticeLog(res.records || []);
+        setPracticeLogSummary(res.summary || null);
+      }
+    } catch (err: any) {
+      console.warn('Could not fetch practice log:', err?.message);
+    } finally {
+      setIsLoadingPracticeLog(false);
+    }
+  };
+
+  // Fetch SDE & OA Prep Guide
+  const fetchPrepGuide = async () => {
+    if (prepGuideData) return;
+    setIsLoadingPrepGuide(true);
+    try {
+      const res = await leetcodeApi.getPrepGuide();
+      if (res?.guide) {
+        setPrepGuideData(res.guide);
+      }
+    } catch (err: any) {
+      console.warn('Could not fetch prep guide:', err?.message);
+    } finally {
+      setIsLoadingPrepGuide(false);
+    }
+  };
+
+  // Initial Load
   useEffect(() => {
     fetchDaily();
     fetchHistory();
+    fetchTopics();
     if (currentUsername) {
       fetchProfile(currentUsername);
     }
   }, [currentUsername]);
 
-  // Auto-sync solved problems when profile and submissions are fetched from LeetCode
+  // Load problems whenever topic or filters change
   useEffect(() => {
-    if (!profile) return;
-    const solvedSlugs = new Set(profile.recentSolvedSlugs || []);
-    const attemptedSlugs = new Set(profile.recentAttemptedSlugs || []);
+    fetchProblems();
+  }, [selectedTopic, selectedLevel, selectedDifficulty, selectedSheet, searchQuery]);
 
-    // 1. Auto-sync Today's Daily Problem if solved on LeetCode
-    if (daily && daily.status !== 'solved' && solvedSlugs.has(daily.titleSlug)) {
+  // Load solved log whenever switching to log tab or topic changes
+  useEffect(() => {
+    if (practiceViewTab === 'log') {
+      fetchPracticeLog();
+    }
+  }, [practiceViewTab, selectedTopic, logSearchQuery]);
+
+  // Auto-sync Today's Daily Problem if solved on LeetCode
+  useEffect(() => {
+    if (!profile || !daily) return;
+    const solvedSlugs = new Set(profile.recentSolvedSlugs || []);
+    if (daily.status !== 'solved' && solvedSlugs.has(daily.titleSlug)) {
       setDaily(prev => (prev ? { ...prev, status: 'solved' } : null));
       leetcodeApi.updateDailyStatus({
         date: daily.date,
@@ -307,35 +342,6 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
         status: 'solved',
       }).then(() => fetchHistory()).catch(() => {});
       toast.success(`Automatically marked Today's Daily Problem as Solved from LeetCode! 🔥`);
-    }
-
-    // 2. Auto-sync Curated Practice Problems
-    if (solvedSlugs.size > 0 || attemptedSlugs.size > 0) {
-      setPracticeStatus(prev => {
-        let changed = false;
-        const next = { ...prev };
-
-        CURATED_PROBLEMS.forEach(p => {
-          if (solvedSlugs.has(p.titleSlug)) {
-            if (next[p.id] !== 'solved') {
-              next[p.id] = 'solved';
-              changed = true;
-            }
-          } else if (attemptedSlugs.has(p.titleSlug)) {
-            if (!next[p.id] || next[p.id] === 'todo') {
-              next[p.id] = 'attempted';
-              changed = true;
-            }
-          }
-        });
-
-        if (changed) {
-          try {
-            localStorage.setItem('edutrack_leetcode_practice_status', JSON.stringify(next));
-          } catch {}
-        }
-        return changed ? next : prev;
-      });
     }
   }, [profile, daily?.titleSlug, daily?.date]);
 
@@ -353,8 +359,7 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
         ...state.user,
         leetcodeUsername: cleanUsername,
       };
-      
-      // Explicitly persist to student profile in database
+
       await profileApi.update({
         leetcodeUsername: cleanUsername,
       });
@@ -364,6 +369,9 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
       toast.success(`Saved and connected LeetCode profile: @${cleanUsername}!`);
       setShowConnectModal(false);
       setConnectInput('');
+
+      // Auto-sync problem log
+      triggerProfileSync();
     } catch (err: any) {
       toast.error(err?.message || `Could not find LeetCode account "${username}".`);
     } finally {
@@ -371,10 +379,10 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
     }
   };
 
-  // Update Problem Status (Not Started / Attempted / Solved)
-  const handleStatusChange = async (newStatus: 'not-started' | 'attempted' | 'solved') => {
-    if (!daily || isUpdatingStatus) return;
-    setIsUpdatingStatus(true);
+  // Update Daily Challenge Status
+  const handleDailyStatusChange = async (newStatus: 'not-started' | 'attempted' | 'solved') => {
+    if (!daily || isUpdatingDailyStatus) return;
+    setIsUpdatingDailyStatus(true);
 
     try {
       await leetcodeApi.updateDailyStatus({
@@ -387,8 +395,6 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
       });
 
       setDaily(prev => (prev ? { ...prev, status: newStatus } : null));
-
-      // Re-fetch history to update streaks and date status
       await fetchHistory();
 
       if (newStatus === 'solved') {
@@ -401,13 +407,117 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
     } catch (err: any) {
       toast.error(err?.message || 'Failed to update daily problem status.');
     } finally {
-      setIsUpdatingStatus(false);
+      setIsUpdatingDailyStatus(false);
     }
+  };
+
+  // Mark Practice Problem as Solved / Attempted
+  const handlePracticeStatusUpdate = async (problem: DsaProblem, newStatus: 'todo' | 'attempted' | 'solved') => {
+    try {
+      await leetcodeApi.updatePracticeStatus({
+        problemId: problem.problemId,
+        title: problem.title,
+        titleSlug: problem.titleSlug,
+        difficulty: problem.difficulty,
+        topic: problem.topic,
+        level: problem.level,
+        status: newStatus,
+        notes: problem.notes || '',
+        sheets: problem.sheets || [],
+        companies: problem.companies || [],
+      });
+
+      if (newStatus === 'solved') {
+        toast.success(`Marked "${problem.title}" as Solved! Moved to Solved Log.`);
+        // Remove immediately from unsolved queue to keep view clean!
+        setPracticeProblems(prev => prev.filter(p => p.titleSlug !== problem.titleSlug));
+        setPracticeStats(prev => ({
+          ...prev,
+          solved: prev.solved + 1,
+          unsolved: Math.max(0, prev.unsolved - 1),
+          completionRate: prev.total ? Math.round(((prev.solved + 1) / prev.total) * 100) : 0,
+        }));
+      } else {
+        setPracticeProblems(prev =>
+          prev.map(p => (p.titleSlug === problem.titleSlug ? { ...p, status: newStatus } : p))
+        );
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update status.');
+    }
+  };
+
+  // Trigger Live LeetCode Sync for Profile
+  const triggerProfileSync = async () => {
+    if (!currentUsername) {
+      setShowConnectModal(true);
+      return;
+    }
+
+    setIsSyncingProfile(true);
+    toast.info(`Syncing accepted LeetCode submissions for @${currentUsername}...`);
+    try {
+      await fetchProfile(currentUsername);
+      const res = await leetcodeApi.syncPractice();
+      if (res?.syncedCount > 0) {
+        toast.success(`Successfully synced ${res.syncedCount} solved problems from LeetCode!`);
+      } else {
+        toast.success('Your practice list is already up to date with LeetCode!');
+      }
+      await fetchProblems();
+      if (practiceViewTab === 'log') {
+        await fetchPracticeLog();
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to sync with LeetCode profile.');
+    } finally {
+      setIsSyncingProfile(false);
+    }
+  };
+
+  // Save Notes for a problem
+  const handleSaveNotes = async () => {
+    if (!activeNoteProblem) return;
+    setIsSavingNote(true);
+    try {
+      await leetcodeApi.updatePracticeStatus({
+        problemId: activeNoteProblem.problemId,
+        title: activeNoteProblem.title,
+        titleSlug: activeNoteProblem.titleSlug,
+        difficulty: activeNoteProblem.difficulty,
+        topic: activeNoteProblem.topic,
+        level: activeNoteProblem.level,
+        status: activeNoteProblem.status,
+        notes: problemNoteText,
+        sheets: activeNoteProblem.sheets || [],
+        companies: activeNoteProblem.companies || [],
+      });
+
+      toast.success('Approach notes saved successfully!');
+      setPracticeProblems(prev =>
+        prev.map(p => (p.titleSlug === activeNoteProblem.titleSlug ? { ...p, notes: problemNoteText } : p))
+      );
+      if (practiceViewTab === 'log') {
+        fetchPracticeLog();
+      }
+      setActiveNoteProblem(null);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to save notes.');
+    } finally {
+      setIsSavingNote(false);
+    }
+  };
+
+  // Switch to Practice with a specific sheet filter applied
+  const handlePracticeSheet = (sheetFilter: string, sheetName: string) => {
+    setSelectedSheet(sheetFilter);
+    setActiveMainView('practice');
+    toast.success(`Viewing ${sheetName} problems in Practice Queue!`);
   };
 
   const diffMeta = daily ? (DIFFICULTY_COLORS[daily.difficulty] || DIFFICULTY_COLORS.Medium) : DIFFICULTY_COLORS.Medium;
 
-  // Filtered History
+  // Filtered Daily History
   const filteredHistory = useMemo(() => {
     if (!history?.records) return [];
     if (historyFilter === 'all') return history.records;
@@ -419,75 +529,63 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
   const mediumRatio = profile?.totalSolved ? Math.round((profile.mediumSolved / profile.totalSolved) * 100) : 0;
   const hardRatio = profile?.totalSolved ? Math.round((profile.hardSolved / profile.totalSolved) * 100) : 0;
 
-  // 5 Suggested Curated Practice Problems
-  const suggestedProblems = useMemo(() => {
-    let pool = CURATED_PROBLEMS.filter(p => {
-      if (syllabusScopeMode === 'upto') {
-        if (p.stageLevel > selectedSyllabusLevel) return false;
-      } else {
-        if (p.stageLevel !== selectedSyllabusLevel) return false;
-      }
-
-      if (difficultyFilter !== 'all' && p.difficulty !== difficultyFilter) {
-        return false;
-      }
-      return true;
-    });
-
-    if (pool.length === 0) {
-      pool = CURATED_PROBLEMS.slice(0, 10);
-    }
-
-    // Deterministic shuffle with shuffleSeed
-    const shuffled = [...pool].sort((a, b) => {
-      const hashA = (a.id * 9301 + 49297 + shuffleSeed * 233) % 233280;
-      const hashB = (b.id * 9301 + 49297 + shuffleSeed * 233) % 233280;
-      return hashA - hashB;
-    });
-
-    if (difficultyFilter === 'all') {
-      const easies = shuffled.filter(p => p.difficulty === 'Easy');
-      const mediums = shuffled.filter(p => p.difficulty === 'Medium');
-      const picked: CuratedPracticeProblem[] = [];
-      if (easies.length >= 2 && mediums.length >= 3) {
-        picked.push(easies[0], easies[1], mediums[0], mediums[1], mediums[2]);
-      } else {
-        picked.push(...shuffled.slice(0, 5));
-      }
-      return picked.slice(0, 5);
-    }
-
-    return shuffled.slice(0, 5);
-  }, [selectedSyllabusLevel, syllabusScopeMode, difficultyFilter, shuffleSeed]);
-
-  const completedSuggestedCount = useMemo(() => {
-    return suggestedProblems.filter(p => practiceStatus[p.id] === 'solved').length;
-  }, [suggestedProblems, practiceStatus]);
-
   return (
     <div className="space-y-6 pb-24 md:pb-16 select-none">
-      {/* Top Header */}
+      {/* ========================================================
+          TOP HEADER & VIEW SWITCHER (PRACTICE VS SDE PREP HUB)
+          ======================================================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-amber-500/15 border border-amber-500/30 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-500/15 border border-amber-500/30 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
               <Code size={22} weight="bold" />
             </div>
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: '#e2e8f0' }}>
-                <span>LeetCode Daily & Stats</span>
+                <span>LeetCode & FAANG DSA Prep</span>
               </h1>
               <p className="text-xs text-slate-400 mt-0.5">
-                Track today's official daily challenge, active streaks, and profile problem solving
+                Topic-by-topic mastery from Basic to Advanced, official daily challenges, and SDE interview roadmap
               </p>
             </div>
           </div>
         </div>
 
-        {/* Profile Connection Badge / Button */}
+        {/* Action Controls: View Switcher, Connect, Sync */}
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          {/* Top-Level Mode Switcher Pills: Practice vs Prep Hub */}
+          <div className="flex items-center gap-1 p-1 bg-[#161b22] border border-[#2d3748] rounded-xl shadow-xs">
+            <button
+              onClick={() => setActiveMainView('practice')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                activeMainView === 'practice'
+                  ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Code size={14} weight="bold" />
+              <span>DSA Practice</span>
+            </button>
+
+            <button
+              onClick={() => {
+                fetchPrepGuide();
+                setActiveMainView('prep-guide');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                activeMainView === 'prep-guide'
+                  ? 'bg-indigo-600 text-white font-bold shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <GraduationCap size={15} weight="bold" />
+              <span>SDE & OA Prep Hub</span>
+            </button>
+          </div>
+
+          {/* Profile Connection Badge / Button */}
           {currentUsername ? (
-            <div className="flex items-center gap-2 bg-[#161b22] border border-[#2d3748] px-3.5 py-1.5 rounded-xl shadow-xs">
+            <div className="flex items-center gap-2 bg-[#161b22] border border-[#2d3748] px-3 py-1.5 rounded-xl shadow-xs">
               <div className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
               <div className="text-xs">
                 <span className="text-slate-400">Handle: </span>
@@ -502,704 +600,1412 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
                 setConnectInput('');
                 setShowConnectModal(true);
               }}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
               <User size={15} weight="bold" />
-              <span>Connect LeetCode Account</span>
+              <span>Connect LeetCode</span>
             </motion.button>
           )}
 
+          {/* Sync from LeetCode Button */}
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => {
-              fetchDaily();
-              fetchHistory();
-              if (currentUsername) fetchProfile(currentUsername);
-            }}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-200 bg-[#161b22] border border-[#2d3748] hover:border-slate-600 transition-all cursor-pointer"
-            title="Refresh LeetCode Data"
+            disabled={isSyncingProfile}
+            onClick={triggerProfileSync}
+            className="p-2 rounded-xl text-slate-400 hover:text-emerald-300 bg-[#161b22] border border-[#2d3748] hover:border-emerald-500/40 transition-all cursor-pointer"
+            title="Auto-sync Solved Questions from your connected LeetCode profile"
           >
-            <ArrowsClockwise size={16} />
+            <ArrowsClockwise size={16} className={isSyncingProfile ? 'animate-spin text-emerald-400' : ''} />
           </motion.button>
         </div>
       </div>
 
-      {/* Main Grid: Today's Daily Problem (Left) & Streaks / Profile Stats (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Column: Today's Daily Problem Card */}
-        <div className="lg:col-span-7 space-y-4">
-          <div
-            className="rounded-2xl p-5 md:p-6 transition-all shadow-md relative overflow-hidden"
-            style={{
-              background: 'linear-gradient(135deg, #161b22 0%, #1a2230 100%)',
-              border: '1px solid #2d3748',
-            }}
+      {/* ========================================================
+          ANIMATED SLIDABLE VIEWS:
+          VIEW 1: DSA Practice & Daily Tracker
+          VIEW 2: SDE & Online Assessment (OA) Placement Hub
+          ======================================================== */}
+      <AnimatePresence mode="wait">
+        {activeMainView === 'practice' ? (
+          /* ========================================================
+             VIEW 1: DSA PRACTICE & DAILY TRACKER
+             ======================================================== */
+          <motion.div
+            key="practice-view"
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -30 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="space-y-6"
           >
-            {/* Subtle top accent gradient */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-emerald-500 to-indigo-500" />
+            {/* MAIN TOP GRID: DAILY PROBLEM (LEFT) & PROFILE METRICS (RIGHT) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Left Column: Today's Daily Problem Card */}
+              <div className="lg:col-span-7 space-y-4">
+                <div
+                  className="rounded-2xl p-5 md:p-6 transition-all shadow-md relative overflow-hidden"
+                  style={{
+                    background: 'linear-gradient(135deg, #161b22 0%, #1a2230 100%)',
+                    border: '1px solid #2d3748',
+                  }}
+                >
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-emerald-500 to-indigo-500" />
 
-            {/* Header / Countdown */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#2d3748]/70">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/25 font-mono">
-                  Today's Daily Challenge
-                </span>
-                <span className="text-xs text-slate-400 font-mono">{daily?.date}</span>
-              </div>
-
-              {/* Countdown Ticker */}
-              <div className="flex items-center gap-1.5 text-xs text-slate-300 bg-[#0d1117] px-3 py-1.5 rounded-lg border border-[#2d3748] font-mono">
-                <Timer size={14} className="text-amber-400" />
-                <span className="text-slate-400">Next challenge in:</span>
-                <span className="font-bold text-amber-400">
-                  {String(countdown.hours).padStart(2, '0')}:
-                  {String(countdown.minutes).padStart(2, '0')}:
-                  {String(countdown.seconds).padStart(2, '0')}
-                </span>
-              </div>
-            </div>
-
-            {/* Problem Details */}
-            {isLoadingDaily ? (
-              <div className="py-12 flex flex-col items-center justify-center gap-3">
-                <CircleNotch size={28} className="animate-spin text-amber-400" />
-                <span className="text-xs text-slate-400 font-mono">Loading today's challenge...</span>
-              </div>
-            ) : daily ? (
-              <div className="pt-4 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                      <span className="text-xs font-mono font-bold text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
-                        #{daily.problemNumber || '---'}
+                  {/* Header / Countdown */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#2d3748]/70">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/25 font-mono">
+                        Today's Daily Challenge
                       </span>
-                      <span
-                        className="text-xs font-semibold px-2.5 py-0.5 rounded-md"
-                        style={{ background: diffMeta.bg, color: diffMeta.color, border: `1px solid ${diffMeta.border}` }}
-                      >
-                        {daily.difficulty}
-                      </span>
+                      <span className="text-xs text-slate-400 font-mono">{daily?.date}</span>
                     </div>
 
-                    <h2 className="text-lg md:text-xl font-bold text-slate-100 hover:text-amber-400 transition-colors">
-                      <a href={daily.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
-                        <span>{daily.title}</span>
-                        <ArrowSquareOut size={16} className="text-slate-500 group-hover:text-amber-400 transition-colors" />
-                      </a>
-                    </h2>
-                  </div>
-
-                  {/* Solve Button */}
-                  <a
-                    href={daily.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => {
-                      if (daily.status === 'not-started') {
-                        handleStatusChange('attempted');
-                      }
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono flex items-center gap-1.5 transition-all shadow-[0_0_15px_rgba(245,158,11,0.3)] self-start cursor-pointer font-bold"
-                  >
-                    <span>Solve on LeetCode</span>
-                    <ArrowSquareOut size={14} weight="bold" />
-                  </a>
-                </div>
-
-                {/* Topic Tags */}
-                {daily.topicTags && daily.topicTags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {daily.topicTags.map((tag: string) => (
-                      <span
-                        key={tag}
-                        className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#1c2230] text-slate-300 border border-[#2d3748]"
-                      >
-                        {tag}
+                    {/* Countdown Ticker */}
+                    <div className="flex items-center gap-1.5 text-xs text-slate-300 bg-[#0d1117] px-3 py-1.5 rounded-lg border border-[#2d3748] font-mono">
+                      <Timer size={14} className="text-amber-400" />
+                      <span className="text-slate-400">Next challenge in:</span>
+                      <span className="font-bold text-amber-400">
+                        {String(countdown.hours).padStart(2, '0')}:
+                        {String(countdown.minutes).padStart(2, '0')}:
+                        {String(countdown.seconds).padStart(2, '0')}
                       </span>
-                    ))}
+                    </div>
                   </div>
-                )}
 
-                {/* Problem Status Selector */}
-                <div className="pt-2 border-t border-[#2d3748]/60">
-                  <div className="text-xs text-slate-400 mb-2 font-medium">Your Challenge Status for Today:</div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: 'not-started', label: 'Not Started', color: '#94a3b8' },
-                      { id: 'attempted', label: 'Attempted', color: '#f59e0b' },
-                      { id: 'solved', label: 'Solved', color: '#10b981' },
-                    ].map(st => {
-                      const isActive = daily.status === st.id;
-                      return (
-                        <button
-                          key={st.id}
-                          disabled={isUpdatingStatus}
-                          onClick={() => handleStatusChange(st.id as any)}
-                          className="py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-center"
-                          style={{
-                            background: isActive ? `${st.color}22` : '#0d1117',
-                            color: isActive ? st.color : '#94a3b8',
-                            border: `1px solid ${isActive ? st.color : '#2d3748'}`,
+                  {/* Problem Details */}
+                  {isLoadingDaily ? (
+                    <div className="py-12 flex flex-col items-center justify-center gap-3">
+                      <CircleNotch size={28} className="animate-spin text-amber-400" />
+                      <span className="text-xs text-slate-400 font-mono">Loading today's challenge...</span>
+                    </div>
+                  ) : daily ? (
+                    <div className="pt-4 space-y-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                            <span className="text-xs font-mono font-bold text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
+                              #{daily.problemNumber || '---'}
+                            </span>
+                            <span
+                              className="text-xs font-semibold px-2.5 py-0.5 rounded-md"
+                              style={{ background: diffMeta.bg, color: diffMeta.color, border: `1px solid ${diffMeta.border}` }}
+                            >
+                              {daily.difficulty}
+                            </span>
+                          </div>
+
+                          <h2 className="text-lg md:text-xl font-bold text-slate-100 hover:text-amber-400 transition-colors">
+                            <a href={daily.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
+                              <span>{daily.title}</span>
+                              <ArrowSquareOut size={16} className="text-slate-500 group-hover:text-amber-400 transition-colors" />
+                            </a>
+                          </h2>
+                        </div>
+
+                        {/* Solve Button */}
+                        <a
+                          href={daily.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            if (daily.status === 'not-started') {
+                              handleDailyStatusChange('attempted');
+                            }
                           }}
+                          className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono flex items-center gap-1.5 transition-all shadow-[0_0_15px_rgba(245,158,11,0.3)] self-start cursor-pointer font-bold"
                         >
-                          {isActive && <Check size={13} weight="bold" />}
-                          <span>{st.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="py-8 text-center text-xs text-slate-400">
-                Could not load today's daily question.
-              </div>
-            )}
-          </div>
+                          <span>Solve on LeetCode</span>
+                          <ArrowSquareOut size={14} weight="bold" />
+                        </a>
+                      </div>
 
-          {/* Quick Streaks Card (Mobile/Tablet Friendly View) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {/* Current Streak */}
-            <div className="rounded-xl p-4 bg-[#161b22] border border-[#2d3748] flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-400 flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(249,115,22,0.2)]">
-                <Fire size={22} weight="fill" />
-              </div>
-              <div>
-                <div className="text-xs text-slate-400">Current Streak</div>
-                <div className="text-xl font-bold font-mono text-orange-400">
-                  {history?.currentStreak || profile?.currentStreak || 0} <span className="text-xs text-slate-500">days</span>
-                </div>
-              </div>
-            </div>
+                      {/* Topic Tags */}
+                      {daily.topicTags && daily.topicTags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {daily.topicTags.map((tag: string) => (
+                            <span
+                              key={tag}
+                              className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#1c2230] text-slate-300 border border-[#2d3748]"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
 
-            {/* Longest Streak */}
-            <div className="rounded-xl p-4 bg-[#161b22] border border-[#2d3748] flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(245,158,11,0.2)]">
-                <Trophy size={22} weight="fill" />
-              </div>
-              <div>
-                <div className="text-xs text-slate-400">Longest Streak</div>
-                <div className="text-xl font-bold font-mono text-amber-400">
-                  {history?.longestStreak || 0} <span className="text-xs text-slate-500">days</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Total Daily Challenges Solved */}
-            <div className="rounded-xl p-4 bg-[#161b22] border border-[#2d3748] flex items-center gap-3 col-span-2 sm:col-span-1">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
-                <CheckCircle size={22} weight="fill" />
-              </div>
-              <div>
-                <div className="text-xs text-slate-400">Daily Solved</div>
-                <div className="text-xl font-bold font-mono text-emerald-400">
-                  {history?.solvedCount || 0} <span className="text-xs text-slate-500">problems</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Profile Solved Stats & Breakdown */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl p-5 md:p-6 bg-[#161b22] border border-[#2d3748] space-y-5 shadow-sm">
-            <div className="flex items-center justify-between pb-3 border-b border-[#2d3748]">
-              <div className="flex items-center gap-2">
-                <Sparkle size={18} weight="fill" className="text-amber-400" />
-                <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wide font-mono">
-                  LeetCode Profile Stats
-                </h3>
-              </div>
-              {profile?.ranking ? (
-                <span className="text-xs text-slate-400 font-mono">
-                  Rank #{profile.ranking.toLocaleString()}
-                </span>
-              ) : null}
-            </div>
-
-            {isLoadingProfile ? (
-              <div className="py-8 flex flex-col items-center justify-center gap-2">
-                <CircleNotch size={22} className="animate-spin text-amber-400" />
-                <span className="text-xs text-slate-500 font-mono">Fetching profile stats...</span>
-              </div>
-            ) : profile ? (
-              <div className="space-y-4">
-                {/* Total Solved Header */}
-                <div className="p-4 rounded-xl bg-[#0d1117] border border-[#2d3748] flex items-center justify-between">
-                  <div>
-                    <div className="text-xs text-slate-400">Total Solved</div>
-                    <div className="text-2xl font-bold font-mono text-slate-100 mt-0.5">
-                      {profile.totalSolved}
+                      {/* Problem Status Selector */}
+                      <div className="pt-2 border-t border-[#2d3748]/60">
+                        <div className="text-xs text-slate-400 mb-2 font-medium">Your Challenge Status for Today:</div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[
+                            { id: 'not-started', label: 'Not Started', color: '#94a3b8' },
+                            { id: 'attempted', label: 'Attempted', color: '#f59e0b' },
+                            { id: 'solved', label: 'Solved', color: '#10b981' },
+                          ].map(st => {
+                            const isActive = daily.status === st.id;
+                            return (
+                              <button
+                                key={st.id}
+                                disabled={isUpdatingDailyStatus}
+                                onClick={() => handleDailyStatusChange(st.id as any)}
+                                className="py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer text-center"
+                                style={{
+                                  background: isActive ? `${st.color}22` : '#0d1117',
+                                  color: isActive ? st.color : '#94a3b8',
+                                  border: `1px solid ${isActive ? st.color : '#2d3748'}`,
+                                }}
+                              >
+                                {isActive && <Check size={13} weight="bold" />}
+                                <span>{st.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  {profile.avatar && (
-                    <img
-                      src={profile.avatar}
-                      alt={profile.username}
-                      className="w-12 h-12 rounded-xl object-cover border border-[#2d3748]"
-                    />
+                  ) : (
+                    <div className="py-8 text-center text-xs text-slate-400">
+                      Could not load today's daily question.
+                    </div>
                   )}
                 </div>
 
-                {/* Easy, Medium, Hard Breakdown */}
-                <div className="space-y-3">
-                  {/* Easy */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-emerald-400">Easy</span>
-                      <span className="font-mono text-slate-300">
-                        {profile.easySolved} <span className="text-slate-500">({easyRatio}%)</span>
-                      </span>
+                {/* Streaks Banner */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div className="rounded-xl p-4 bg-[#161b22] border border-[#2d3748] flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-400 flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(249,115,22,0.2)]">
+                      <Fire size={22} weight="fill" />
                     </div>
-                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                        style={{ width: `${easyRatio}%` }}
-                      />
+                    <div>
+                      <div className="text-xs text-slate-400">Current Streak</div>
+                      <div className="text-xl font-bold font-mono text-orange-400">
+                        {history?.currentStreak || profile?.currentStreak || 0} <span className="text-xs text-slate-500">days</span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Medium */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-amber-400">Medium</span>
-                      <span className="font-mono text-slate-300">
-                        {profile.mediumSolved} <span className="text-slate-500">({mediumRatio}%)</span>
-                      </span>
+                  <div className="rounded-xl p-4 bg-[#161b22] border border-[#2d3748] flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(245,158,11,0.2)]">
+                      <Trophy size={22} weight="fill" />
                     </div>
-                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-amber-500 transition-all duration-500"
-                        style={{ width: `${mediumRatio}%` }}
-                      />
+                    <div>
+                      <div className="text-xs text-slate-400">Longest Streak</div>
+                      <div className="text-xl font-bold font-mono text-amber-400">
+                        {history?.longestStreak || 0} <span className="text-xs text-slate-500">days</span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Hard */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-rose-400">Hard</span>
-                      <span className="font-mono text-slate-300">
-                        {profile.hardSolved} <span className="text-slate-500">({hardRatio}%)</span>
-                      </span>
+                  <div className="rounded-xl p-4 bg-[#161b22] border border-[#2d3748] flex items-center gap-3 col-span-2 sm:col-span-1">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+                      <CheckCircle size={22} weight="fill" />
                     </div>
-                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-rose-500 transition-all duration-500"
-                        style={{ width: `${hardRatio}%` }}
-                      />
+                    <div>
+                      <div className="text-xs text-slate-400">Daily Solved</div>
+                      <div className="text-xl font-bold font-mono text-emerald-400">
+                        {history?.solvedCount || 0} <span className="text-xs text-slate-500">problems</span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="py-8 text-center space-y-3">
-                <WarningCircle size={28} className="mx-auto text-amber-400" />
-                <p className="text-xs text-slate-400 max-w-xs mx-auto">
-                  No LeetCode account linked yet. Connect your username to view global problem-solving stats and rankings.
-                </p>
-                <button
-                  onClick={() => setShowConnectModal(true)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition-all cursor-pointer"
-                >
-                  Link Account
-                </button>
+
+              {/* Right Column: Profile Solved Stats & Breakdown */}
+              <div className="lg:col-span-5 space-y-4">
+                <div className="rounded-2xl p-5 md:p-6 bg-[#161b22] border border-[#2d3748] space-y-5 shadow-sm">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#2d3748]">
+                    <div className="flex items-center gap-2">
+                      <Sparkle size={18} weight="fill" className="text-amber-400" />
+                      <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wide font-mono">
+                        LeetCode Profile Stats
+                      </h3>
+                    </div>
+                    {profile?.ranking ? (
+                      <span className="text-xs text-slate-400 font-mono">
+                        Rank #{profile.ranking.toLocaleString()}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {isLoadingProfile ? (
+                    <div className="py-8 flex flex-col items-center justify-center gap-2">
+                      <CircleNotch size={22} className="animate-spin text-amber-400" />
+                      <span className="text-xs text-slate-500 font-mono">Fetching profile stats...</span>
+                    </div>
+                  ) : profile ? (
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl bg-[#0d1117] border border-[#2d3748] flex items-center justify-between">
+                        <div>
+                          <div className="text-xs text-slate-400">Total Solved</div>
+                          <div className="text-2xl font-bold font-mono text-slate-100 mt-0.5">
+                            {profile.totalSolved}
+                          </div>
+                        </div>
+                        {profile.avatar && (
+                          <img
+                            src={profile.avatar}
+                            alt={profile.username}
+                            className="w-12 h-12 rounded-xl object-cover border border-[#2d3748]"
+                          />
+                        )}
+                      </div>
+
+                      {/* Easy, Medium, Hard Breakdown */}
+                      <div className="space-y-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-emerald-400">Easy</span>
+                            <span className="font-mono text-slate-300">
+                              {profile.easySolved} <span className="text-slate-500">({easyRatio}%)</span>
+                            </span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                              style={{ width: `${easyRatio}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-amber-400">Medium</span>
+                            <span className="font-mono text-slate-300">
+                              {profile.mediumSolved} <span className="text-slate-500">({mediumRatio}%)</span>
+                            </span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-amber-500 transition-all duration-500"
+                              style={{ width: `${mediumRatio}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-rose-400">Hard</span>
+                            <span className="font-mono text-slate-300">
+                              {profile.hardSolved} <span className="text-slate-500">({hardRatio}%)</span>
+                            </span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-rose-500 transition-all duration-500"
+                              style={{ width: `${hardRatio}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center space-y-3">
+                      <WarningCircle size={28} className="mx-auto text-amber-400" />
+                      <p className="text-xs text-slate-400 max-w-xs mx-auto">
+                        Connect your LeetCode username to automatically sync your solved submissions and rank.
+                      </p>
+                      <button
+                        onClick={() => setShowConnectModal(true)}
+                        className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition-all cursor-pointer"
+                      >
+                        Link Account
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Suggested 5 Curated Easy & Medium Practice Problems Section */}
-      <div
-        className="rounded-2xl p-5 md:p-6 border space-y-5 shadow-sm"
-        style={{
-          background: 'linear-gradient(135deg, #161b22 0%, #111827 100%)',
-          borderColor: '#2d3748',
-        }}
-      >
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#2d3748]">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(99,102,241,0.25)]">
-              <Compass size={22} weight="bold" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h3 className="text-base font-bold text-slate-100">
-                  Curated Practice Problems
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 font-mono">
-                  5 Easy & Medium Set
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Choose your current syllabus coverage to get 5 high-yield LeetCode practice problems.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 self-start md:self-auto flex-wrap">
-            {/* Completed badge */}
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0d1117] border border-[#2d3748] text-xs font-mono">
-              <span className="text-slate-400">Batch Progress:</span>
-              <strong className={completedSuggestedCount === 5 ? 'text-emerald-400' : 'text-indigo-400'}>
-                {completedSuggestedCount} / 5
-              </strong>
             </div>
 
-            {/* Shuffle 5 Problems Button */}
-            <button
-              onClick={() => {
-                setShuffleSeed(prev => prev + 1);
-                toast.info('Generated 5 new problem suggestions!');
+            {/* TOPIC-BY-TOPIC DSA PRACTICE SECTION (BASIC TO ADVANCED) */}
+            <div
+              className="rounded-2xl p-5 md:p-6 border space-y-6 shadow-sm"
+              style={{
+                background: 'linear-gradient(135deg, #161b22 0%, #111827 100%)',
+                borderColor: '#2d3748',
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/30 transition-all cursor-pointer shadow-sm"
-              title="Shuffle 5 Practice Problems"
             >
-              <Shuffle size={15} weight="bold" />
-              <span>Shuffle 5</span>
-            </button>
+              {/* Section Header & View Tabs (Unsolved Queue vs Solved Log) */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#2d3748]">
+                <div>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center flex-shrink-0">
+                      <SquaresFour size={20} weight="bold" />
+                    </div>
+                    <h2 className="text-lg font-bold text-slate-100">
+                      Topic-Wise DSA Curriculum
+                    </h2>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-mono">
+                      Basic to Advanced & FAANG
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Select a DSA topic to practice. Questions are fetched dynamically and categorized by difficulty and company tags.
+                  </p>
+                </div>
 
-            {/* Sync from LeetCode Button */}
-            <button
-              onClick={async () => {
-                if (!currentUsername) {
-                  toast.error('Please connect your LeetCode username first to auto-sync solved problems.');
-                  setShowConnectModal(true);
-                  return;
-                }
-                toast.info(`Checking LeetCode for @${currentUsername}'s solved problems...`);
-                await Promise.allSettled([
-                  fetchProfile(currentUsername),
-                  fetchDaily(),
-                ]);
-                toast.success('Live LeetCode submission status refreshed!');
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 transition-all cursor-pointer shadow-sm"
-              title="Auto-fetch and sync solved problems from your connected LeetCode account"
-            >
-              <ArrowsClockwise size={15} weight="bold" />
-              <span>Sync from LeetCode</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Syllabus Scope & Filters Toolbar */}
-        <div className="p-4 rounded-xl bg-[#0d1117] border border-[#2d3748] space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-            <SlidersHorizontal size={16} className="text-indigo-400" />
-            <span>Syllabus Scope & Problem Filters:</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {/* Syllabus Stage Selector */}
-            <div>
-              <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                Choose Syllabus Till:
-              </label>
-              <select
-                value={selectedSyllabusLevel}
-                onChange={e => setSelectedSyllabusLevel(Number(e.target.value))}
-                className="w-full bg-[#161b22] border border-[#2d3748] rounded-xl px-3 py-2 text-xs text-slate-200 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer"
-              >
-                {SYLLABUS_STAGES.map(stage => (
-                  <option key={stage.id} value={stage.level}>
-                    {stage.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Scope Mode: Up to this stage vs Only this stage */}
-            <div>
-              <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                Practice Coverage:
-              </label>
-              <div className="flex rounded-xl p-1 bg-[#161b22] border border-[#2d3748]">
-                <button
-                  type="button"
-                  onClick={() => setSyllabusScopeMode('upto')}
-                  className={`flex-1 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    syllabusScopeMode === 'upto'
-                      ? 'bg-indigo-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Up to this Stage
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSyllabusScopeMode('exact')}
-                  className={`flex-1 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    syllabusScopeMode === 'exact'
-                      ? 'bg-indigo-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Only this Stage
-                </button>
-              </div>
-            </div>
-
-            {/* Difficulty Mix: All vs Easy vs Medium */}
-            <div>
-              <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                Difficulty Target:
-              </label>
-              <div className="flex rounded-xl p-1 bg-[#161b22] border border-[#2d3748]">
-                {[
-                  { key: 'all', label: 'Mix (Easy + Med)' },
-                  { key: 'Easy', label: 'Easy' },
-                  { key: 'Medium', label: 'Medium' },
-                ].map(item => (
+                {/* VIEW TABS: Unsolved Queue vs Solved Log */}
+                <div className="flex items-center gap-2 bg-[#0d1117] p-1 rounded-xl border border-[#2d3748] self-start lg:self-auto">
                   <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setDifficultyFilter(item.key as any)}
-                    className={`flex-1 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      difficultyFilter === item.key
-                        ? 'bg-indigo-600 text-white shadow'
+                    onClick={() => setPracticeViewTab('unsolved')}
+                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      practiceViewTab === 'unsolved'
+                        ? 'bg-indigo-600 text-white shadow-sm'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {item.label}
+                    <ListBullets size={14} weight="bold" />
+                    <span>Unsolved Queue</span>
+                    {practiceStats.unsolved > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-900/60 font-mono text-indigo-200">
+                        {practiceStats.unsolved}
+                      </span>
+                    )}
                   </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* 5 Suggested Problem Cards */}
-        <div className="space-y-3">
-          {suggestedProblems.map((p, index) => {
-            const dColor = DIFFICULTY_COLORS[p.difficulty] || DIFFICULTY_COLORS.Medium;
-            const currentStatus = practiceStatus[p.id] || 'todo';
-            const isSolved = currentStatus === 'solved';
-
-            return (
-              <div
-                key={p.id}
-                className="rounded-xl p-4 border transition-all hover:border-slate-600 flex flex-col md:flex-row md:items-center justify-between gap-4"
-                style={{
-                  background: isSolved ? 'rgba(16, 185, 129, 0.05)' : '#0d1117',
-                  borderColor: isSolved ? 'rgba(16, 185, 129, 0.3)' : '#2d3748',
-                }}
-              >
-                {/* Left: Problem info */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700/60 flex items-center justify-center text-xs font-mono font-bold text-slate-300 flex-shrink-0 mt-0.5">
-                    {index + 1}
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-mono text-slate-500 font-bold">
-                        #{p.id}
-                      </span>
-                      <h4 className="text-sm font-bold text-slate-100">
-                        {p.title}
-                      </h4>
-                      <span
-                        className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider"
-                        style={{ color: dColor.color, background: dColor.bg }}
-                      >
-                        {p.difficulty}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono text-slate-400 bg-slate-800/80 border border-slate-700/60">
-                        {p.stageName}
-                      </span>
-                      <span className="text-[10px] text-slate-500 font-mono">
-                        Acceptance: {p.acceptance}
-                      </span>
-                    </div>
-
-                    {/* Topic Tags */}
-                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                      {p.tags.map(tag => (
-                        <span
-                          key={tag}
-                          className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800/60 text-slate-400 border border-slate-700/40"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: Automated Status Badge & Solve Link */}
-                <div className="flex items-center gap-3 self-start md:self-auto flex-wrap justify-end">
-                  {/* Status Indicator Badge */}
-                  {currentStatus === 'solved' ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                      <CheckCircle size={14} weight="fill" />
-                      <span>Solved</span>
-                    </span>
-                  ) : currentStatus === 'attempted' ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
-                      <span>Attempted</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium text-slate-400 bg-slate-800/60 border border-slate-700/50">
-                      <span>To Do</span>
-                    </span>
-                  )}
-
-                  {/* Solve on LeetCode Link */}
-                  <a
-                    href={`https://leetcode.com/problems/${p.titleSlug}/`}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => {
-                      if (currentStatus !== 'solved') {
-                        handleMarkAttempted(p.id);
-                      }
-                    }}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900 transition-all cursor-pointer shadow-sm flex-shrink-0"
+                  <button
+                    onClick={() => setPracticeViewTab('log')}
+                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      practiceViewTab === 'log'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
                   >
-                    <span>Solve</span>
-                    <ArrowSquareOut size={13} weight="bold" />
+                    <CheckCircle size={14} weight="fill" />
+                    <span>Solved Log</span>
+                    {practiceStats.solved > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-900/60 font-mono text-emerald-200">
+                        {practiceStats.solved}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick C++ Prerequisite Link Banner for Beginners */}
+              <div className="p-3 rounded-xl bg-[#0d1117] border border-[#2d3748] flex items-center justify-between gap-3 text-xs flex-wrap">
+                <div className="flex items-center gap-2 text-slate-300">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse flex-shrink-0" />
+                  <span>
+                    New to DSA or need to learn C++ / STL first? Start with the official structured guide:
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a
+                    href="https://takeuforward.org/c-plus-plus/cpp-for-beginners/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-semibold font-mono text-[11px] transition-all cursor-pointer shadow-xs"
+                  >
+                    <span>Take U Forward C++ for Beginners</span>
+                    <ArrowSquareOut size={12} weight="bold" />
+                  </a>
+                  <a
+                    href="https://takeuforward.org/c/c-plus-plus-stl-complete-guide/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-mono text-[11px] transition-all cursor-pointer"
+                  >
+                    <span>C++ STL Guide</span>
+                    <ArrowSquareOut size={12} />
                   </a>
                 </div>
               </div>
-            );
-          })}
-        </div>
 
-        {/* Batch Progress Bar */}
-        <div className="pt-2 flex items-center justify-between text-xs text-slate-400">
-          <div className="flex items-center gap-2">
-            <span>5 Problems Progress:</span>
-            <div className="w-32 h-2 rounded-full bg-slate-800 overflow-hidden border border-slate-700/50">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300"
-                style={{ width: `${(completedSuggestedCount / 5) * 100}%` }}
-              />
+              {/* TOPIC SELECTOR PILLS */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span className="font-semibold text-slate-300">Choose DSA Topic:</span>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    {topics.length} Topics Available
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-700">
+                  {topics.map(t => {
+                    const isSelected = selectedTopic === t.id;
+                    const IconComp = TOPIC_ICONS[t.id] || ListBullets;
+
+                    return (
+                      <button
+                        key={t.id}
+                        onClick={() => setSelectedTopic(t.id)}
+                        className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer border ${
+                          isSelected
+                            ? 'bg-indigo-600/20 border-indigo-500 text-indigo-200 shadow-[0_0_12px_rgba(99,102,241,0.25)]'
+                            : 'bg-[#161b22] border-[#2d3748] text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                        }`}
+                      >
+                        <IconComp size={15} weight={isSelected ? 'bold' : 'regular'} />
+                        <span>{t.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* TAB 1: UNSOLVED PRACTICE QUEUE (Solved questions hidden) */}
+              {practiceViewTab === 'unsolved' ? (
+                <div className="space-y-4">
+                  {/* Filter Toolbar: Level, Difficulty, Sheets, Search */}
+                  <div className="p-4 rounded-xl bg-[#0d1117] border border-[#2d3748] space-y-3">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                        <SlidersHorizontal size={15} className="text-indigo-400" />
+                        <span>Filter Practice Problems:</span>
+                      </div>
+
+                      {/* Topic Progress Bar */}
+                      <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
+                        <span>Topic Mastery:</span>
+                        <div className="w-28 h-2 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300"
+                            style={{ width: `${practiceStats.completionRate}%` }}
+                          />
+                        </div>
+                        <span className="text-emerald-400 font-bold">{practiceStats.completionRate}%</span>
+                        <span className="text-slate-500">({practiceStats.solved}/{practiceStats.total})</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                      {/* Mastery Level */}
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                          Mastery Level:
+                        </label>
+                        <select
+                          value={selectedLevel}
+                          onChange={e => setSelectedLevel(e.target.value as any)}
+                          className="w-full bg-[#161b22] border border-[#2d3748] rounded-xl px-3 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer"
+                        >
+                          <option value="all">All Levels</option>
+                          <option value="basic">🟢 Basic (Foundation)</option>
+                          <option value="intermediate">🟡 Intermediate (Core FAANG)</option>
+                          <option value="advanced">🔴 Advanced (Bar-Raiser)</option>
+                        </select>
+                      </div>
+
+                      {/* Difficulty */}
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                          Difficulty:
+                        </label>
+                        <select
+                          value={selectedDifficulty}
+                          onChange={e => setSelectedDifficulty(e.target.value as any)}
+                          className="w-full bg-[#161b22] border border-[#2d3748] rounded-xl px-3 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer"
+                        >
+                          <option value="all">All Difficulties</option>
+                          <option value="Easy">Easy</option>
+                          <option value="Medium">Medium</option>
+                          <option value="Hard">Hard</option>
+                        </select>
+                      </div>
+
+                      {/* Curated Sheet Tag */}
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                          Curated Sheet:
+                        </label>
+                        <select
+                          value={selectedSheet}
+                          onChange={e => setSelectedSheet(e.target.value)}
+                          className="w-full bg-[#161b22] border border-[#2d3748] rounded-xl px-3 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer"
+                        >
+                          <option value="all">All Curated Sheets</option>
+                          <option value="Striver SDE">Striver's SDE Sheet</option>
+                          <option value="NeetCode 150">NeetCode 150</option>
+                          <option value="Blind 75">Blind 75</option>
+                          <option value="Love Babbar 450">Love Babbar 450</option>
+                        </select>
+                      </div>
+
+                      {/* Search */}
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                          Search Question:
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            placeholder="e.g. Two Sum, 53, subarray..."
+                            className="w-full bg-[#161b22] border border-[#2d3748] rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                          />
+                          <MagnifyingGlass size={14} className="absolute left-2.5 top-2.5 text-slate-500" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Notice about solved problems being cleanly separated */}
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle size={14} className="text-emerald-400" />
+                      <span>Solved questions are automatically moved to your <strong>Solved Log</strong> to keep your queue focused.</span>
+                    </span>
+                    <button
+                      onClick={() => setPracticeViewTab('log')}
+                      className="text-indigo-400 hover:text-indigo-300 font-medium underline cursor-pointer"
+                    >
+                      View Solved Log ({practiceStats.solved}) →
+                    </button>
+                  </div>
+
+                  {/* Questions List */}
+                  {isLoadingProblems ? (
+                    <div className="py-16 flex flex-col items-center justify-center gap-3">
+                      <CircleNotch size={28} className="animate-spin text-indigo-400" />
+                      <span className="text-xs text-slate-400 font-mono">Fetching questions from LeetCode...</span>
+                    </div>
+                  ) : practiceProblems.length > 0 ? (
+                    <div className="space-y-3">
+                      {practiceProblems.map((p, idx) => {
+                        const dColor = DIFFICULTY_COLORS[p.difficulty] || DIFFICULTY_COLORS.Medium;
+                        const isAttempted = p.status === 'attempted';
+
+                        return (
+                          <div
+                            key={p.titleSlug}
+                            className="rounded-xl p-4 border transition-all hover:border-slate-600 bg-[#0d1117] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                            style={{ borderColor: isAttempted ? 'rgba(245, 158, 11, 0.4)' : '#2d3748' }}
+                          >
+                            <div className="space-y-2 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="w-6 h-6 rounded-md bg-slate-800 text-[11px] font-mono font-bold text-slate-400 flex items-center justify-center border border-slate-700/60">
+                                  {p.problemId ? `#${p.problemId}` : idx + 1}
+                                </span>
+
+                                <h3 className="text-sm font-bold text-slate-100 hover:text-indigo-300 transition-colors">
+                                  <a href={p.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5">
+                                    <span>{p.title}</span>
+                                    <ArrowSquareOut size={13} className="text-slate-500" />
+                                  </a>
+                                </h3>
+
+                                <span
+                                  className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider font-mono"
+                                  style={{ color: dColor.color, background: dColor.bg, border: `1px solid ${dColor.border}` }}
+                                >
+                                  {p.difficulty}
+                                </span>
+
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 capitalize font-mono">
+                                  {p.level === 'basic' ? '🟢 Basic' : p.level === 'intermediate' ? '🟡 Core FAANG' : '🔴 Bar-Raiser'}
+                                </span>
+
+                                {p.acceptance && (
+                                  <span className="text-[10px] text-slate-500 font-mono">
+                                    Acc: {p.acceptance}
+                                  </span>
+                                )}
+                              </div>
+
+                              {p.summary && (
+                                <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
+                                  {p.summary}
+                                </p>
+                              )}
+
+                              <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                {p.sheets?.map(sheet => (
+                                  <span
+                                    key={sheet}
+                                    className="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/25 flex items-center gap-1"
+                                  >
+                                    <BookOpen size={10} />
+                                    <span>{sheet}</span>
+                                  </span>
+                                ))}
+
+                                {p.companies?.map(comp => (
+                                  <span
+                                    key={comp}
+                                    className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/60 flex items-center gap-1"
+                                  >
+                                    <Buildings size={10} className="text-amber-400" />
+                                    <span>{comp}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 self-start lg:self-auto flex-wrap justify-end">
+                              <button
+                                onClick={() => {
+                                  setActiveNoteProblem(p);
+                                  setProblemNoteText(p.notes || '');
+                                }}
+                                className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 bg-slate-800/50 hover:bg-slate-800 border border-slate-700 transition-all cursor-pointer flex items-center gap-1"
+                                title="Write down your time/space complexity approach notes"
+                              >
+                                <NotePencil size={14} />
+                                <span>{p.notes ? 'Notes' : 'Add Note'}</span>
+                              </button>
+
+                              {isAttempted ? (
+                                <span className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
+                                  Attempted
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => handlePracticeStatusUpdate(p, 'attempted')}
+                                  className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-amber-300 bg-slate-800/40 hover:bg-amber-500/10 border border-slate-700 hover:border-amber-500/30 transition-all cursor-pointer"
+                                >
+                                  Mark Attempted
+                                </button>
+                              )}
+
+                              <button
+                                onClick={() => handlePracticeStatusUpdate(p, 'solved')}
+                                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-all cursor-pointer flex items-center gap-1"
+                              >
+                                <Check size={13} weight="bold" />
+                                <span>Mark Solved</span>
+                              </button>
+
+                              <a
+                                href={p.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => {
+                                  if (p.status === 'todo') {
+                                    handlePracticeStatusUpdate(p, 'attempted');
+                                  }
+                                }}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                              >
+                                <span>Solve</span>
+                                <ArrowSquareOut size={13} weight="bold" />
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="py-16 text-center space-y-2 bg-[#0d1117] rounded-xl border border-[#2d3748]">
+                      <CheckCircle size={32} className="mx-auto text-emerald-400" />
+                      <h4 className="text-sm font-bold text-slate-200">All caught up on this topic!</h4>
+                      <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                        You have solved all problems matching this filter or there are no unsolved questions left in this queue.
+                      </p>
+                      <div className="pt-2">
+                        <button
+                          onClick={() => setPracticeViewTab('log')}
+                          className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 transition-all cursor-pointer"
+                        >
+                          View Your Solved Questions Log →
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* TAB 2: DEDICATED SOLVED LOG */
+                <div className="space-y-4">
+                  <div className="p-4 rounded-xl bg-[#0d1117] border border-[#2d3748] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                        <CheckCircle size={16} weight="fill" className="text-emerald-400" />
+                        <span>Solved Problem History & Practice Log</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Complete audit log of all questions you've conquered with solve timestamps and revision notes.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="px-3 py-1.5 rounded-xl bg-[#161b22] border border-[#2d3748] text-xs font-mono">
+                        <span className="text-slate-400">Total Conquered: </span>
+                        <span className="text-emerald-400 font-bold">{practiceLogSummary?.totalSolved || practiceLog.length}</span>
+                      </div>
+
+                      <button
+                        onClick={triggerProfileSync}
+                        disabled={isSyncingProfile}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 transition-all cursor-pointer"
+                      >
+                        <ArrowsClockwise size={14} className={isSyncingProfile ? 'animate-spin' : ''} />
+                        <span>Sync LeetCode</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={logSearchQuery}
+                      onChange={e => setLogSearchQuery(e.target.value)}
+                      placeholder="Search solved log by title, problem number, or your approach notes..."
+                      className="w-full bg-[#0d1117] border border-[#2d3748] rounded-xl pl-9 pr-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                    />
+                    <MagnifyingGlass size={15} className="absolute left-3 top-2.5 text-slate-500" />
+                  </div>
+
+                  {isLoadingPracticeLog ? (
+                    <div className="py-16 flex flex-col items-center justify-center gap-2">
+                      <CircleNotch size={26} className="animate-spin text-emerald-400" />
+                      <span className="text-xs text-slate-400 font-mono">Loading solved records...</span>
+                    </div>
+                  ) : practiceLog.length > 0 ? (
+                    <div className="overflow-x-auto rounded-xl border border-[#2d3748] bg-[#0d1117]">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="text-slate-400 border-b border-[#2d3748] font-mono text-[11px] bg-[#161b22]">
+                            <th className="py-3 px-3.5">Problem</th>
+                            <th className="py-3 px-3">Difficulty</th>
+                            <th className="py-3 px-3">Topic</th>
+                            <th className="py-3 px-3">Sheets & Companies</th>
+                            <th className="py-3 px-3">Solved At</th>
+                            <th className="py-3 px-3 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#2d3748]/50 text-slate-300">
+                          {practiceLog.map(record => {
+                            const dColor = DIFFICULTY_COLORS[record.difficulty] || DIFFICULTY_COLORS.Medium;
+                            const formattedDate = record.solvedAt
+                              ? new Date(record.solvedAt).toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                })
+                              : 'Recently';
+
+                            return (
+                              <tr key={record._id || record.titleSlug} className="hover:bg-slate-800/30 transition-colors">
+                                <td className="py-3 px-3.5">
+                                  <div className="font-medium text-slate-100 flex items-center gap-1.5">
+                                    {record.problemId && (
+                                      <span className="font-mono text-slate-500 font-bold">#{record.problemId}</span>
+                                    )}
+                                    <span>{record.title}</span>
+                                  </div>
+                                  {record.notes && (
+                                    <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1 italic">
+                                      📝 {record.notes}
+                                    </p>
+                                  )}
+                                </td>
+                                <td className="py-3 px-3">
+                                  <span
+                                    className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase font-mono"
+                                    style={{ color: dColor.color, background: dColor.bg, border: `1px solid ${dColor.border}` }}
+                                  >
+                                    {record.difficulty}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-3 text-slate-300 capitalize font-mono text-[11px]">
+                                  {record.topic}
+                                </td>
+                                <td className="py-3 px-3">
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    {record.sheets?.map(s => (
+                                      <span key={s} className="px-1.5 py-0.2 rounded text-[10px] bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                                        {s}
+                                      </span>
+                                    ))}
+                                    {record.companies?.slice(0, 2).map(c => (
+                                      <span key={c} className="px-1.5 py-0.2 rounded text-[10px] bg-slate-800 text-slate-400">
+                                        {c}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-3 font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                                  {formattedDate}
+                                </td>
+                                <td className="py-3 px-3 text-right">
+                                  <div className="flex items-center justify-end gap-2">
+                                    <a
+                                      href={`https://leetcode.com/problems/${record.titleSlug}/`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 font-mono text-[11px] font-semibold"
+                                      title="Revisit on LeetCode"
+                                    >
+                                      <span>Revisit</span>
+                                      <ArrowSquareOut size={12} />
+                                    </a>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="py-16 text-center space-y-2 bg-[#0d1117] rounded-xl border border-[#2d3748]">
+                      <Clock size={32} className="mx-auto text-slate-500" />
+                      <h4 className="text-sm font-bold text-slate-200">No solved records in this filter yet</h4>
+                      <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                        Mark problems as solved in the Unsolved Queue or sync with your connected LeetCode account.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-            <span className="font-mono text-slate-300">
-              {Math.round((completedSuggestedCount / 5) * 100)}%
-            </span>
-          </div>
 
-          <div className="text-[11px] text-slate-500 italic">
-            Pick your syllabus till where you've studied to refresh the problem list anytime!
-          </div>
-        </div>
-      </div>
+            {/* DAILY CHALLENGE HISTORY EXPANDABLE TABLE */}
+            <div className="rounded-2xl p-5 md:p-6 bg-[#161b22] border border-[#2d3748] space-y-4 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#2d3748]">
+                <div className="flex items-center gap-2">
+                  <CalendarCheck size={20} className="text-indigo-400" />
+                  <h3 className="text-base font-bold text-slate-100">Daily Challenge History</h3>
+                </div>
 
-      {/* Daily Problem History Section */}
-      <div className="rounded-2xl p-5 md:p-6 bg-[#161b22] border border-[#2d3748] space-y-4 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#2d3748]">
-          <div className="flex items-center gap-2">
-            <CalendarCheck size={20} className="text-indigo-400" />
-            <h3 className="text-base font-bold text-slate-100">Daily Problem History</h3>
-          </div>
+                <div className="flex items-center gap-2">
+                  <div className="flex rounded-lg p-1 bg-[#0d1117] border border-[#2d3748]">
+                    {(['all', 'solved', 'attempted', 'not-started'] as const).map(f => (
+                      <button
+                        key={f}
+                        onClick={() => setHistoryFilter(f)}
+                        className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer capitalize"
+                        style={{
+                          background: historyFilter === f ? '#6366f1' : 'transparent',
+                          color: historyFilter === f ? '#fff' : '#94a3b8',
+                        }}
+                      >
+                        {f === 'not-started' ? 'Unsolved' : f}
+                      </button>
+                    ))}
+                  </div>
 
-          <div className="flex items-center gap-2">
-            {/* Filter buttons */}
-            <div className="flex rounded-lg p-1 bg-[#0d1117] border border-[#2d3748]">
-              {(['all', 'solved', 'attempted', 'not-started'] as const).map(f => (
+                  <button
+                    onClick={() => setShowHistoryModal(true)}
+                    className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold px-2 py-1 cursor-pointer"
+                  >
+                    View Full History →
+                  </button>
+                </div>
+              </div>
+
+              {isLoadingHistory ? (
+                <div className="py-8 text-center text-xs text-slate-500 font-mono">
+                  Loading daily records...
+                </div>
+              ) : filteredHistory.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="text-slate-400 border-b border-[#2d3748] font-mono text-[11px]">
+                        <th className="py-2.5 px-3">Date</th>
+                        <th className="py-2.5 px-3">Problem</th>
+                        <th className="py-2.5 px-3">Difficulty</th>
+                        <th className="py-2.5 px-3">Status</th>
+                        <th className="py-2.5 px-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#2d3748]/50 text-slate-300">
+                      {filteredHistory.slice(0, 8).map((r: LeetCodeDailyRecord) => {
+                        const dColor = DIFFICULTY_COLORS[r.difficulty] || DIFFICULTY_COLORS.Medium;
+                        return (
+                          <tr key={r.id || r._id || r.date} className="hover:bg-slate-800/30 transition-colors">
+                            <td className="py-2.5 px-3 font-mono text-slate-400">{r.date}</td>
+                            <td className="py-2.5 px-3 font-medium text-slate-200">
+                              {r.problemNumber && <span className="text-slate-500 mr-1.5 font-mono">#{r.problemNumber}</span>}
+                              {r.title}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <span
+                                className="px-2 py-0.5 rounded text-[11px] font-semibold"
+                                style={{ color: dColor.color, background: dColor.bg }}
+                              >
+                                {r.difficulty}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              {r.status === 'solved' ? (
+                                <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                                  <CheckCircle size={14} weight="fill" />
+                                  <span>Solved</span>
+                                </span>
+                              ) : r.status === 'attempted' ? (
+                                <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
+                                  <Clock size={14} weight="bold" />
+                                  <span>Attempted</span>
+                                </span>
+                              ) : (
+                                <span className="text-slate-500">Not Started</span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
+                              <a
+                                href={`https://leetcode.com/problems/${r.titleSlug || ''}/`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 font-mono text-[11px]"
+                              >
+                                <span>Solve</span>
+                                <ArrowSquareOut size={12} />
+                              </a>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-slate-500">
+                  No history records found for this filter.
+                </div>
+              )}
+            </div>
+          </motion.div>
+        ) : (
+          /* ========================================================
+             VIEW 2: SDE & ONLINE ASSESSMENT (OA) PLACEMENT HUB (SLIDABLE FULL VIEW)
+             ======================================================== */
+          <motion.div
+            key="prep-guide-view"
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 30 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="space-y-6"
+          >
+            {/* Top Navigation & Breadcrumb Banner */}
+            <div className="rounded-2xl p-5 bg-[#161b22] border border-[#2d3748] flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-center gap-3">
                 <button
-                  key={f}
-                  onClick={() => setHistoryFilter(f)}
-                  className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer capitalize"
-                  style={{
-                    background: historyFilter === f ? '#6366f1' : 'transparent',
-                    color: historyFilter === f ? '#fff' : '#94a3b8',
-                  }}
+                  onClick={() => setActiveMainView('practice')}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition-all cursor-pointer shadow-sm group"
+                  title="Return to DSA Practice Queue"
                 >
-                  {f === 'not-started' ? 'Unsolved' : f}
+                  <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform" />
+                  <span>Back to DSA Practice</span>
                 </button>
-              ))}
-            </div>
 
-            <button
-              onClick={() => setShowHistoryModal(true)}
-              className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold px-2 py-1 cursor-pointer"
-            >
-              View Full History →
-            </button>
-          </div>
-        </div>
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono">
+                    <span>LeetCode Module</span>
+                    <CaretRight size={12} />
+                    <span className="text-indigo-400 font-semibold">SDE & OA Placement Hub</span>
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-100 mt-0.5">
+                    SDE Placement & Online Assessment (OA) Roadmap
+                  </h2>
+                </div>
+              </div>
 
-        {/* History Table / List */}
-        {isLoadingHistory ? (
-          <div className="py-8 text-center text-xs text-slate-500 font-mono">
-            Loading daily records...
-          </div>
-        ) : filteredHistory.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="text-slate-400 border-b border-[#2d3748] font-mono text-[11px]">
-                  <th className="py-2.5 px-3">Date</th>
-                  <th className="py-2.5 px-3">Problem</th>
-                  <th className="py-2.5 px-3">Difficulty</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#2d3748]/50 text-slate-300">
-                {filteredHistory.slice(0, 10).map((r: LeetCodeDailyRecord) => {
-                  const dColor = DIFFICULTY_COLORS[r.difficulty] || DIFFICULTY_COLORS.Medium;
+              {/* Sub-Tabs Selector inside Prep Hub */}
+              <div className="flex rounded-xl p-1 bg-[#0d1117] border border-[#2d3748] self-start md:self-auto flex-wrap">
+                {[
+                  { id: 'sheets', label: 'Curated Sheets', icon: BookOpen },
+                  { id: 'oa', label: 'OA Playbook', icon: Code },
+                  { id: 'interview', label: 'FAANG Interview Strategy', icon: Buildings },
+                ].map(tab => {
+                  const Icon = tab.icon;
+                  const isActive = prepGuideTab === tab.id;
                   return (
-                    <tr key={r.id || r._id || r.date} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="py-2.5 px-3 font-mono text-slate-400">{r.date}</td>
-                      <td className="py-2.5 px-3 font-medium text-slate-200">
-                        {r.problemNumber && <span className="text-slate-500 mr-1.5 font-mono">#{r.problemNumber}</span>}
-                        {r.title}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span
-                          className="px-2 py-0.5 rounded text-[11px] font-semibold"
-                          style={{ color: dColor.color, background: dColor.bg }}
-                        >
-                          {r.difficulty}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        {r.status === 'solved' ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
-                            <CheckCircle size={14} weight="fill" />
-                            <span>Solved</span>
-                          </span>
-                        ) : r.status === 'attempted' ? (
-                          <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
-                            <Clock size={14} weight="bold" />
-                            <span>Attempted</span>
-                          </span>
-                        ) : (
-                          <span className="text-slate-500">Not Started</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 text-right">
-                        <a
-                          href={`https://leetcode.com/problems/${r.titleSlug || ''}/`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 font-mono text-[11px]"
-                        >
-                          <span>Solve</span>
-                          <ArrowSquareOut size={12} />
-                        </a>
-                      </td>
-                    </tr>
+                    <button
+                      key={tab.id}
+                      onClick={() => setPrepGuideTab(tab.id as any)}
+                      className={`py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        isActive ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <Icon size={14} weight={isActive ? 'bold' : 'regular'} />
+                      <span>{tab.label}</span>
+                    </button>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="py-8 text-center text-xs text-slate-500">
-            No history records found for this filter.
+              </div>
+            </div>
+
+            {/* TAB CONTENTS (FULL WIDTH, NO CRAMPED SCROLLING) */}
+            {isLoadingPrepGuide ? (
+              <div className="py-24 flex flex-col items-center justify-center gap-3 bg-[#161b22] rounded-2xl border border-[#2d3748]">
+                <CircleNotch size={32} className="animate-spin text-indigo-400" />
+                <span className="text-xs text-slate-400 font-mono">Loading SDE placement guides and sheet metadata...</span>
+              </div>
+            ) : prepGuideData ? (
+              <div className="space-y-6">
+                {/* 1. CURATED SHEETS TAB */}
+                {prepGuideTab === 'sheets' && (
+                  <div className="space-y-6">
+                    {/* C++ & STL Prerequisite Hero Card */}
+                    {prepGuideData.cppCourse && (
+                      <div
+                        className="rounded-2xl p-6 border space-y-4 shadow-md relative overflow-hidden"
+                        style={{
+                          background: 'linear-gradient(135deg, #1e1b4b 0%, #161b22 100%)',
+                          borderColor: 'rgba(99, 102, 241, 0.45)',
+                        }}
+                      >
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                          <div className="space-y-1.5 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
+                                Step 0: Language Prerequisite for Beginners
+                              </span>
+                              <span className="text-xs text-indigo-300 font-mono">Duration: {prepGuideData.cppCourse.idealDuration}</span>
+                              <span className="text-xs text-slate-400 font-mono">by {prepGuideData.cppCourse.author}</span>
+                            </div>
+                            <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
+                              <span>{prepGuideData.cppCourse.title}</span>
+                            </h3>
+                            <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
+                              {prepGuideData.cppCourse.description}
+                            </p>
+                          </div>
+
+                          {/* Action Buttons */}
+                          <div className="flex items-center gap-2.5 flex-wrap self-start lg:self-auto">
+                            <a
+                              href={prepGuideData.cppCourse.courseUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono flex items-center gap-1.5 transition-all shadow-[0_0_15px_rgba(245,158,11,0.25)] cursor-pointer"
+                            >
+                              <span>Complete C++ Course</span>
+                              <ArrowSquareOut size={14} weight="bold" />
+                            </a>
+
+                            <a
+                              href={prepGuideData.cppCourse.stlGuideUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/40 font-mono flex items-center gap-1.5 transition-all cursor-pointer"
+                            >
+                              <span>C++ STL Guide</span>
+                              <ArrowSquareOut size={14} />
+                            </a>
+
+                            {prepGuideData.cppCourse.youtubeChannelUrl && (
+                              <a
+                                href={prepGuideData.cppCourse.youtubeChannelUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition-all"
+                              >
+                                <span>takeUforward Channel</span>
+                                <ArrowSquareOut size={13} />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Modules Breakdown */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-800/80">
+                          {prepGuideData.cppCourse.modules.map((mod, mIdx) => (
+                            <div key={mIdx} className="p-2.5 rounded-xl bg-[#0d1117]/80 border border-slate-800 space-y-1">
+                              <div className="text-[11px] font-bold text-indigo-300 font-mono">{mod.name}</div>
+                              <div className="text-[11px] text-slate-400 leading-tight">{mod.details}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between gap-4 flex-wrap">
+                      <div className="text-xs text-indigo-200">
+                        Top industry sheets tested by millions of candidates for campus and off-campus placements. Choose a sheet to view its roadmap or practice directly in EduTrack.
+                      </div>
+                      <div className="text-[11px] font-mono text-indigo-300">
+                        {prepGuideData.sheets.length} Industry Sheets Curated
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      {prepGuideData.sheets.map(sheet => (
+                        <div
+                          key={sheet.id}
+                          className="p-6 rounded-2xl bg-[#161b22] border border-[#2d3748] space-y-4 hover:border-slate-600 transition-all shadow-sm flex flex-col justify-between"
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                                  <span>{sheet.name}</span>
+                                </h3>
+                                <div className="text-xs text-indigo-400 font-mono mt-0.5">by {sheet.author}</div>
+                              </div>
+                              <span className="px-3 py-1 rounded-lg text-xs font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">
+                                {sheet.count}
+                              </span>
+                            </div>
+
+                            <p className="text-xs text-slate-300 leading-relaxed">
+                              {sheet.description}
+                            </p>
+
+                            <div className="text-xs space-y-1.5 bg-[#0d1117] p-3.5 rounded-xl border border-slate-800">
+                              <div>
+                                <span className="text-slate-400 font-semibold">Best For: </span>
+                                <span className="text-slate-200">{sheet.bestFor}</span>
+                              </div>
+                              <div className="flex items-center gap-2 pt-1 font-mono text-[11px]">
+                                <span className="text-slate-400">Target Timeline:</span>
+                                <span className="text-emerald-400 font-bold">{sheet.idealDuration}</span>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1.5 pt-1">
+                              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider font-mono">
+                                Highlights & Advantages:
+                              </div>
+                              <ul className="space-y-1">
+                                {sheet.features.map((feat, fIdx) => (
+                                  <li key={fIdx} className="text-xs text-slate-300 flex items-start gap-2">
+                                    <span className="text-emerald-400 font-bold">•</span>
+                                    <span>{feat}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+
+                          {/* Action Buttons: Direct Official Link & Practice in Tracker */}
+                          <div className="pt-3 border-t border-[#2d3748] flex items-center justify-between gap-2 flex-wrap">
+                            {/* Official External Link */}
+                            {sheet.url ? (
+                              <a
+                                href={sheet.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#0d1117] text-slate-300 hover:text-amber-300 border border-[#2d3748] hover:border-amber-500/40 transition-all flex items-center gap-1.5"
+                              >
+                                <span>Official Sheet Website</span>
+                                <ArrowSquareOut size={13} />
+                              </a>
+                            ) : null}
+
+                            {/* Practice in EduTrack Tracker */}
+                            <button
+                              onClick={() => handlePracticeSheet(sheet.practiceFilter || sheet.name, sheet.name)}
+                              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                            >
+                              <span>Practice in DSA Tracker</span>
+                              <CaretRight size={13} weight="bold" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. ONLINE ASSESSMENT (OA) PLAYBOOK TAB */}
+                {prepGuideTab === 'oa' && (
+                  <div className="space-y-6">
+                    <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-200 leading-relaxed">
+                      {prepGuideData.onlineAssessmentPlaybook.overview}
+                    </div>
+
+                    {/* Platforms Breakdown */}
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wide font-mono">
+                        Platform Structure & Scoring Tactics
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {prepGuideData.onlineAssessmentPlaybook.platforms.map((plat, pIdx) => (
+                          <div key={pIdx} className="p-5 rounded-2xl bg-[#161b22] border border-[#2d3748] space-y-3 shadow-sm">
+                            <div className="text-sm font-bold text-amber-300">{plat.name}</div>
+                            <div className="text-xs text-slate-400 font-mono">{plat.format}</div>
+                            <ul className="space-y-1.5 text-xs text-slate-300">
+                              {plat.questionProfile.map((qp, qIdx) => (
+                                <li key={qIdx} className="flex items-start gap-1.5">
+                                  <span className="text-indigo-400">▸</span>
+                                  <span>{qp}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <div className="p-3 rounded-xl bg-[#0d1117] border border-amber-500/20 text-xs text-amber-200">
+                              <strong>Strategy: </strong> {plat.proTip}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Time Complexity Rules Table */}
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wide font-mono">
+                        Input Size (N) to Algorithm Cheat Sheet
+                      </h3>
+                      <div className="overflow-x-auto rounded-xl border border-[#2d3748] bg-[#161b22]">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-[#0d1117] text-slate-400 font-mono text-[11px] border-b border-[#2d3748]">
+                            <tr>
+                              <th className="py-3 px-4">Input Constraint (N)</th>
+                              <th className="py-3 px-4">Expected Time Complexity</th>
+                              <th className="py-3 px-4">Applicable Algorithmic Techniques</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#2d3748]/50 text-slate-300 font-mono text-[11px]">
+                            {prepGuideData.onlineAssessmentPlaybook.timeComplexityRules.map((tc, tcIdx) => (
+                              <tr key={tcIdx} className="hover:bg-slate-800/30">
+                                <td className="py-3 px-4 text-amber-300 font-bold">{tc.constraint}</td>
+                                <td className="py-3 px-4 text-emerald-400 font-bold">{tc.expectedComplexity}</td>
+                                <td className="py-3 px-4 font-sans text-xs text-slate-200">{tc.technique}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Hidden Edge Cases Checklist */}
+                    <div className="p-5 rounded-2xl bg-[#161b22] border border-[#2d3748] space-y-3 shadow-sm">
+                      <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                        <WarningCircle size={18} className="text-amber-400" />
+                        <span>Hidden Edge Cases Checklist (Check Before Submitting):</span>
+                      </h3>
+                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-slate-300 pt-1">
+                        {prepGuideData.onlineAssessmentPlaybook.hiddenEdgeCasesChecklist.map((ec, ecIdx) => (
+                          <li key={ecIdx} className="flex items-start gap-2.5 bg-[#0d1117] p-3 rounded-xl border border-slate-800">
+                            <span className="text-rose-400 font-bold">⚠️</span>
+                            <span>{ec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. TECHNICAL INTERVIEW BLUEPRINT TAB */}
+                {prepGuideTab === 'interview' && (
+                  <div className="space-y-6">
+                    {/* 45-Minute Roadmap */}
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wide font-mono">
+                        45-Minute Coding Round Step-by-Step Blueprint
+                      </h3>
+                      <div className="space-y-3">
+                        {prepGuideData.interviewPlaybook.structure.map((stage, sIdx) => (
+                          <div
+                            key={sIdx}
+                            className="p-5 rounded-2xl bg-[#161b22] border border-[#2d3748] flex flex-col sm:flex-row sm:items-start gap-4 shadow-sm"
+                          >
+                            <div className="px-3 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-mono font-bold whitespace-nowrap self-start">
+                              {stage.timeSlot}
+                            </div>
+                            <div className="space-y-1">
+                              <h4 className="text-sm font-bold text-slate-100">{stage.stage}</h4>
+                              <p className="text-xs text-slate-300 leading-relaxed">{stage.whatToDo}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* STAR Behavioral Method */}
+                    <div className="p-5 rounded-2xl bg-[#161b22] border border-[#2d3748] space-y-4 shadow-sm">
+                      <div className="flex items-center gap-2">
+                        <Sparkle size={20} weight="fill" className="text-amber-400" />
+                        <h3 className="text-sm font-bold text-slate-200">
+                          STAR Method for Amazon Leadership Principles & Behavioral Rounds
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        Top companies evaluate how you work with peers, handle conflict, and take ownership. Structure every story using STAR:
+                      </p>
+                      <ul className="space-y-2.5 text-xs text-slate-300">
+                        {prepGuideData.interviewPlaybook.starMethodForBehavioral.guidelines.map((g, gIdx) => (
+                          <li key={gIdx} className="p-3 rounded-xl bg-[#0d1117] border border-slate-800 flex items-start gap-2.5">
+                            <span className="text-indigo-400 font-bold">★</span>
+                            <span>{g}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+
+                {/* Bottom Back Button */}
+                <div className="pt-4 flex items-center justify-between border-t border-[#2d3748]">
+                  <button
+                    onClick={() => setActiveMainView('practice')}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-2 transition-all cursor-pointer"
+                  >
+                    <ArrowLeft size={14} />
+                    <span>← Return to DSA Practice Queue</span>
+                  </button>
+
+                  <div className="text-[11px] text-slate-500 font-mono">
+                    Target: SDE-1 / SDE-2 at FAANG & Top MNCs
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ========================================================
+          MODAL: WRITE APPROACH NOTES FOR PROBLEM
+          ======================================================== */}
+      <AnimatePresence>
+        {activeNoteProblem && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-lg rounded-2xl p-6 bg-[#161b22] border border-[#2d3748] space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-[#2d3748]">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                    <NotePencil size={18} className="text-amber-400" />
+                    <span>Approach Notes: {activeNoteProblem.title}</span>
+                  </h3>
+                  <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                    Topic: {activeNoteProblem.topic} • {activeNoteProblem.difficulty}
+                  </div>
+                </div>
+                <button
+                  onClick={() => setActiveNoteProblem(null)}
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-xs text-slate-400">
+                  Document your key intuition, time complexity (e.g. O(N)), space complexity, and any edge-case pitfalls for revision before interviews.
+                </p>
+
+                <textarea
+                  rows={6}
+                  value={problemNoteText}
+                  onChange={e => setProblemNoteText(e.target.value)}
+                  placeholder="e.g. Pattern: Monotonic decreasing stack. Push indices. When current > stack top, pop and compute span. Time: O(N), Space: O(N)."
+                  className="w-full rounded-xl p-3 text-xs bg-[#0d1117] border border-[#2d3748] focus:border-indigo-400 text-slate-100 outline-none font-mono resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  onClick={() => setActiveNoteProblem(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveNotes}
+                  disabled={isSavingNote}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer transition-all shadow-sm"
+                >
+                  {isSavingNote ? 'Saving...' : 'Save Notes'}
+                </button>
+              </div>
+            </motion.div>
           </div>
         )}
-      </div>
+      </AnimatePresence>
 
-      {/* Connect Account Modal */}
+      {/* ========================================================
+          MODAL: CONNECT LEETCODE ACCOUNT
+          ======================================================== */}
       <AnimatePresence>
         {showConnectModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
@@ -1248,17 +2054,11 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
                   </button>
                   <button
                     type="submit"
-                    disabled={isConnecting || !connectInput.trim()}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1.5 transition-all cursor-pointer font-bold disabled:opacity-50"
+                    disabled={isConnecting}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold cursor-pointer transition-all flex items-center gap-1.5 shadow-sm"
                   >
-                    {isConnecting ? (
-                      <>
-                        <CircleNotch size={14} className="animate-spin" />
-                        <span>Verifying...</span>
-                      </>
-                    ) : (
-                      <span>Save & Connect</span>
-                    )}
+                    {isConnecting ? <CircleNotch size={14} className="animate-spin" /> : null}
+                    <span>{isConnecting ? 'Verifying...' : 'Link Account'}</span>
                   </button>
                 </div>
               </form>
@@ -1267,20 +2067,22 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
         )}
       </AnimatePresence>
 
-      {/* View Complete History Modal */}
+      {/* ========================================================
+          MODAL: VIEW FULL DAILY HISTORY
+          ======================================================== */}
       <AnimatePresence>
         {showHistoryModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-2xl max-h-[85vh] rounded-2xl p-6 bg-[#161b22] border border-[#2d3748] flex flex-col space-y-4 shadow-xl overflow-hidden"
+              className="w-full max-w-3xl max-h-[80vh] overflow-y-auto rounded-2xl p-6 bg-[#161b22] border border-[#2d3748] space-y-4 shadow-2xl scrollbar-thin scrollbar-thumb-slate-700"
             >
               <div className="flex items-center justify-between pb-3 border-b border-[#2d3748]">
                 <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                  <ListBullets size={20} className="text-indigo-400" />
-                  <span>Complete LeetCode Daily Challenge History</span>
+                  <CalendarCheck size={20} className="text-indigo-400" />
+                  <span>Full Daily Problem History</span>
                 </h3>
                 <button
                   onClick={() => setShowHistoryModal(false)}
@@ -1290,11 +2092,11 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto pr-1">
-                {history?.records && history.records.length > 0 ? (
+              {history?.records && history.records.length > 0 ? (
+                <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-[#161b22] z-10 border-b border-[#2d3748]">
-                      <tr className="text-slate-400 font-mono text-[11px]">
+                    <thead>
+                      <tr className="text-slate-400 border-b border-[#2d3748] font-mono text-[11px]">
                         <th className="py-2.5 px-3">Date</th>
                         <th className="py-2.5 px-3">Problem</th>
                         <th className="py-2.5 px-3">Difficulty</th>
@@ -1306,7 +2108,7 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
                       {history.records.map((r: LeetCodeDailyRecord) => {
                         const dColor = DIFFICULTY_COLORS[r.difficulty] || DIFFICULTY_COLORS.Medium;
                         return (
-                          <tr key={r.id || r._id || r.date} className="hover:bg-slate-800/30 transition-colors">
+                          <tr key={r.id || r._id || r.date} className="hover:bg-slate-800/30">
                             <td className="py-2.5 px-3 font-mono text-slate-400">{r.date}</td>
                             <td className="py-2.5 px-3 font-medium text-slate-200">
                               {r.problemNumber && <span className="text-slate-500 mr-1.5 font-mono">#{r.problemNumber}</span>}
@@ -1320,16 +2122,14 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
                                 {r.difficulty}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3">
+                            <td className="py-2.5 px-3 capitalize">
                               {r.status === 'solved' ? (
-                                <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
-                                  <CheckCircle size={14} weight="fill" />
-                                  <span>Solved</span>
+                                <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                                  <CheckCircle size={14} weight="fill" /> Solved
                                 </span>
                               ) : r.status === 'attempted' ? (
-                                <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
-                                  <Clock size={14} weight="bold" />
-                                  <span>Attempted</span>
+                                <span className="text-amber-400 font-semibold flex items-center gap-1">
+                                  <Clock size={14} weight="bold" /> Attempted
                                 </span>
                               ) : (
                                 <span className="text-slate-500">Not Started</span>
@@ -1340,10 +2140,9 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
                                 href={`https://leetcode.com/problems/${r.titleSlug || ''}/`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 font-mono text-[11px]"
+                                className="text-amber-400 hover:text-amber-300 font-mono text-[11px]"
                               >
-                                <span>Open</span>
-                                <ArrowSquareOut size={12} />
+                                Solve →
                               </a>
                             </td>
                           </tr>
@@ -1351,12 +2150,12 @@ export default function LeetCode({ state, onUpdateUser }: Props) {
                       })}
                     </tbody>
                   </table>
-                ) : (
-                  <div className="py-12 text-center text-xs text-slate-500">
-                    No problem history recorded yet. Mark today's daily challenge to start tracking!
-                  </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="py-12 text-center text-xs text-slate-500">
+                  No daily history records logged yet.
+                </div>
+              )}
             </motion.div>
           </div>
         )}

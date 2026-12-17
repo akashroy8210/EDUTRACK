@@ -404,6 +404,117 @@ export interface LeetCodeHistory {
 }
 
 /**
+ * DSA Topic definition.
+ */
+export interface DsaTopic {
+  id: string;
+  name: string;
+  icon?: string;
+  tagSlug: string;
+  description: string;
+}
+
+/**
+ * Practice DSA Problem model with FAANG tags, sheets, and student status.
+ */
+export interface DsaProblem {
+  problemId: string;
+  title: string;
+  titleSlug: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  topic: string;
+  level: 'basic' | 'intermediate' | 'advanced';
+  acceptance?: string;
+  companies?: string[];
+  sheets?: string[];
+  summary?: string;
+  status: 'todo' | 'attempted' | 'solved';
+  solvedAt?: string | null;
+  notes?: string;
+  link: string;
+}
+
+/**
+ * Log entry for a solved problem in the practice log.
+ */
+export interface PracticeLogRecord {
+  _id?: string;
+  id?: string;
+  problemId: string;
+  title: string;
+  titleSlug: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  topic: string;
+  level?: 'basic' | 'intermediate' | 'advanced';
+  status: 'solved';
+  notes?: string;
+  sheets?: string[];
+  companies?: string[];
+  solvedAt: string;
+}
+
+/**
+ * SDE and OA Preparation Guide metadata.
+ */
+export interface PrepGuide {
+  sheets: {
+    id: string;
+    name: string;
+    author: string;
+    count: string;
+    idealDuration: string;
+    bestFor: string;
+    description: string;
+    keyTopics: string[];
+    features: string[];
+    url?: string;
+    practiceFilter?: string;
+  }[];
+  onlineAssessmentPlaybook: {
+    title: string;
+    overview: string;
+    platforms: {
+      name: string;
+      format: string;
+      questionProfile: string[];
+      proTip: string;
+    }[];
+    timeComplexityRules: {
+      constraint: string;
+      expectedComplexity: string;
+      technique: string;
+    }[];
+    hiddenEdgeCasesChecklist: string[];
+  };
+  interviewPlaybook: {
+    title: string;
+    structure: {
+      timeSlot: string;
+      stage: string;
+      whatToDo: string;
+    }[];
+    starMethodForBehavioral: {
+      framework: string;
+      guidelines: string[];
+    };
+  };
+  cppCourse?: {
+    title: string;
+    author: string;
+    description: string;
+    courseUrl: string;
+    stlGuideUrl: string;
+    youtubeChannelUrl?: string;
+    idealDuration: string;
+    recommendation: string;
+    modules: {
+      name: string;
+      details: string;
+    }[];
+  };
+}
+
+/**
  * Scheduled or completed Self Study session.
  */
 export interface SelfStudySession {

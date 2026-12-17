@@ -528,7 +528,18 @@ export default function Dashboard() {
               </button>
             </div>
           )}
-          {pages[page]}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={page}
+              initial={{ opacity: 0, y: 10, filter: 'blur(3px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -6, filter: 'blur(3px)' }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full"
+            >
+              {pages[page]}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </main>
 

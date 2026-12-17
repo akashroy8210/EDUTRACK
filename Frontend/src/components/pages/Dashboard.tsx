@@ -20,6 +20,9 @@ import {
   CalendarBlank,
 } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
+import AnimatedCounter from '@/components/common/AnimatedCounter';
+import TextReveal from '@/components/common/TextReveal';
+import { staggerContainer, itemFadeUp } from '@/utils/motion';
 
 /**
  * Props passed to the main student Dashboard page.
@@ -61,13 +64,6 @@ const STATUS_STYLE = {
 
 /**
  * Primary Student Dashboard Component.
- *
- * Features:
- * 1. Real-time header with student greeting and day-of-week context.
- * 2. Today's Scheduled Classes Widget with instant Present/Absent attendance marking.
- * 3. 75% Attendance Metric summary ring and safety buffer.
- * 4. Daily Habits Streak and Quick Todo Checklist.
- * 5. Upcoming Examinations and Academic Milestone Ambitions.
  */
 export default function Dashboard({ state, onNavigate, onMarkClassAttendance, onToggleTodo }: Props) {
   // Real-time current clock timestamp
@@ -127,31 +123,44 @@ export default function Dashboard({ state, onNavigate, onMarkClassAttendance, on
     return s;
   })();
 
+  const firstName = state.user?.name ? state.user.name.split(' ')[0] : 'Student';
+
   return (
-    <div className="space-y-6">
-      {/* 1. Header (Good morning / evening) placed at top */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <motion.div
+      variants={staggerContainer}
+      initial="hidden"
+      animate="show"
+      className="space-y-6"
+    >
+      {/* 1. Header with GSAP Text Reveal */}
+      <motion.div variants={itemFadeUp} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="inline-flex">
+            <motion.div
+              whileHover={{ rotate: 15, scale: 1.15 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+              className="inline-flex cursor-pointer"
+            >
               {greeting === 'evening' ? (
-                <Moon size={26} weight="duotone" className="text-indigo-400" />
+                <Moon size={28} weight="duotone" className="text-indigo-400" />
               ) : (
-                <Sun size={26} weight="duotone" className="text-amber-400" />
+                <Sun size={28} weight="duotone" className="text-amber-400" />
               )}
-            </div>
-            <h1 className="text-2xl font-bold" style={{ color: '#e2e8f0' }}>
-              Good {greeting}, {state.user.name.split(' ')[0]}
+            </motion.div>
+            <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
+              <span>Good {greeting},</span>
+              <TextReveal text={firstName} className="text-indigo-300" tag="span" />
             </h1>
           </div>
-          <p className="text-sm mt-1" style={{ color: '#64748b', fontFamily: 'JetBrains Mono, monospace' }}>
+          <p className="text-sm mt-1 text-slate-400 font-mono">
             {now.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             {' · '}{now.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}
           </p>
         </div>
 
         <div className="flex items-center gap-3 self-start sm:self-auto">
-          <div
+          <motion.div
+            whileHover={{ scale: 1.03, y: -2 }}
             className="rounded-2xl px-4 py-2.5 flex items-center gap-3 border shadow-sm"
             style={{ background: '#161b22', borderColor: '#2d3748' }}
           >
@@ -160,84 +169,84 @@ export default function Dashboard({ state, onNavigate, onMarkClassAttendance, on
             </div>
             <div>
               <div
-                className="text-xl font-bold leading-none"
-                style={{
-                  color: overallAtt >= 75 ? '#10b981' : '#ef4444',
-                  fontFamily: 'JetBrains Mono, monospace'
-                }}
+                className="text-xl font-bold leading-none font-mono"
+                style={{ color: overallAtt >= 75 ? '#10b981' : '#ef4444' }}
               >
-                {overallAtt}%
+                <AnimatedCounter value={overallAtt} suffix="%" />
               </div>
               <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium mt-0.5">overall attendance</div>
             </div>
-          </div>
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
 
-      {/* 2. Ambition banner placed below Good morning, small and compact, showing 1-month goal without progress bar/percent */}
+      {/* 2. Ambition banner */}
       {oneMonthGoal && (
-        <motion.button
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-          onClick={() => onNavigate('ambitions')}
-          className="w-full text-left rounded-2xl px-4 py-3.5 transition-all shadow-sm group cursor-pointer"
-          style={{
-            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(6, 182, 212, 0.1) 100%)',
-            border: '1px solid rgba(99, 102, 241, 0.3)',
-          }}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{ background: 'rgba(99, 102, 241, 0.2)', border: '1px solid rgba(99, 102, 241, 0.35)' }}
-              >
-                <Target size={20} weight="duotone" className="text-cyan-400" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                    style={{ background: '#6366f125', color: '#a5b4fc', border: '1px solid #6366f140' }}
-                  >
-                    {oneMonthGoal.type === 'one-month' ? '1-Month Goal' : 'Active Goal'}
-                  </span>
-                  <span className="text-sm font-semibold truncate" style={{ color: '#f1f5f9' }}>
-                    {oneMonthGoal.title}
-                  </span>
-                </div>
-                {oneMonthGoal.description && (
-                  <p className="text-xs mt-0.5 truncate" style={{ color: '#94a3b8' }}>
-                    {oneMonthGoal.description}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {oneMonthGoal.achievements && oneMonthGoal.achievements.length > 0 && (
-                <span
-                  className="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded font-medium"
-                  style={{ background: '#10b98118', color: '#34d399', border: '1px solid #10b98130' }}
+        <motion.div variants={itemFadeUp}>
+          <motion.button
+            whileHover={{ scale: 1.01, y: -2, borderColor: 'rgba(99, 102, 241, 0.5)' }}
+            whileTap={{ scale: 0.99 }}
+            onClick={() => onNavigate('ambitions')}
+            className="w-full text-left rounded-2xl px-4 py-3.5 transition-all shadow-sm group cursor-pointer"
+            style={{
+              background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(6, 182, 212, 0.1) 100%)',
+              border: '1px solid rgba(99, 102, 241, 0.3)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform"
+                  style={{ background: 'rgba(99, 102, 241, 0.2)', border: '1px solid rgba(99, 102, 241, 0.35)' }}
                 >
-                  <CheckCircle size={12} weight="fill" />
-                  <span>{oneMonthGoal.achievements.length} logged</span>
+                  <Target size={20} weight="duotone" className="text-cyan-400" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                      style={{ background: '#6366f125', color: '#a5b4fc', border: '1px solid #6366f140' }}
+                    >
+                      {oneMonthGoal.type === 'one-month' ? '1-Month Goal' : 'Active Goal'}
+                    </span>
+                    <span className="text-sm font-semibold truncate text-slate-100">
+                      {oneMonthGoal.title}
+                    </span>
+                  </div>
+                  {oneMonthGoal.description && (
+                    <p className="text-xs mt-0.5 truncate text-slate-400">
+                      {oneMonthGoal.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {oneMonthGoal.achievements && oneMonthGoal.achievements.length > 0 && (
+                  <span
+                    className="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded font-medium"
+                    style={{ background: '#10b98118', color: '#34d399', border: '1px solid #10b98130' }}
+                  >
+                    <CheckCircle size={12} weight="fill" />
+                    <span>{oneMonthGoal.achievements.length} logged</span>
+                  </span>
+                )}
+                <span className="text-xs font-semibold text-indigo-400 group-hover:translate-x-1 transition-transform">
+                  View →
                 </span>
-              )}
-              <span className="text-xs font-semibold group-hover:translate-x-0.5 transition-transform" style={{ color: '#818cf8' }}>
-                View →
-              </span>
+              </div>
             </div>
-          </div>
-        </motion.button>
+          </motion.button>
+        </motion.div>
       )}
 
-      {/* 3. Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* 3. Stat Cards with GSAP Counters */}
+      <motion.div variants={itemFadeUp} className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           {
             label: 'Attendance',
-            value: `${overallAtt}%`,
+            countValue: overallAtt,
+            suffix: '%',
             sub: overallAtt >= 75 ? 'Safe threshold' : 'Requires attention',
             icon: ChartPieSlice,
             color: overallAtt >= 75 ? '#10b981' : '#ef4444',
@@ -247,7 +256,8 @@ export default function Dashboard({ state, onNavigate, onMarkClassAttendance, on
           },
           {
             label: 'Upcoming Exams',
-            value: upcomingExams,
+            countValue: upcomingExams,
+            suffix: '',
             sub: 'Assessments scheduled',
             icon: GraduationCap,
             color: '#f59e0b',
@@ -257,7 +267,8 @@ export default function Dashboard({ state, onNavigate, onMarkClassAttendance, on
           },
           {
             label: 'Habit Streak',
-            value: `${streak} Days`,
+            countValue: streak,
+            suffix: ' Days',
             sub: 'Consistent discipline',
             icon: Fire,
             color: '#ec4899',
@@ -267,7 +278,8 @@ export default function Dashboard({ state, onNavigate, onMarkClassAttendance, on
           },
           {
             label: 'Pending Tasks',
-            value: pendingTodos,
+            countValue: pendingTodos,
+            suffix: '',
             sub: 'Daily work items',
             icon: CheckSquareOffset,
             color: '#6366f1',
@@ -280,29 +292,35 @@ export default function Dashboard({ state, onNavigate, onMarkClassAttendance, on
           return (
             <motion.button
               key={item.label}
-              whileHover={{ scale: 1.02 }}
+              whileHover={{
+                y: -4,
+                scale: 1.018,
+                boxShadow: '0 12px 24px -6px rgba(0, 0, 0, 0.45), 0 0 16px -2px rgba(99, 102, 241, 0.2)',
+                borderColor: 'rgba(99, 102, 241, 0.4)',
+                transition: { type: 'spring', stiffness: 400, damping: 22 },
+              }}
               whileTap={{ scale: 0.98 }}
               onClick={() => onNavigate(item.page)}
-              className="rounded-2xl p-3 sm:p-4 text-left transition-all cursor-pointer shadow-sm"
+              className="rounded-2xl p-3 sm:p-4 text-left transition-all cursor-pointer shadow-sm group"
               style={{ background: '#161b22', border: '1px solid #2d3748' }}
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs text-slate-400 font-medium">{item.label}</span>
                 <div
-                  className="w-8 h-8 rounded-xl flex items-center justify-center"
+                  className="w-8 h-8 rounded-xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform"
                   style={{ background: item.bg, border: `1px solid ${item.border}`, color: item.color }}
                 >
                   <Icon size={18} weight="duotone" />
                 </div>
               </div>
               <div className="text-xl font-bold font-mono" style={{ color: item.color }}>
-                {item.value}
+                <AnimatedCounter value={item.countValue} suffix={item.suffix} />
               </div>
               <div className="text-[11px] text-slate-500 mt-0.5 truncate">{item.sub}</div>
             </motion.button>
           );
         })}
-      </div>
+      </motion.div>
 
       {/* 4. Today's Classes Hero */}
       <div className="rounded-2xl overflow-hidden shadow-sm" style={{ background: '#161b22', border: '1px solid #2d3748' }}>
@@ -520,6 +538,6 @@ export default function Dashboard({ state, onNavigate, onMarkClassAttendance, on
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

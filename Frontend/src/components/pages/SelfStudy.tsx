@@ -26,6 +26,9 @@ import {
   Target,
 } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'framer-motion';
+import AnimatedCounter from '@/components/common/AnimatedCounter';
+import TextReveal from '@/components/common/TextReveal';
+import { staggerContainer, itemFadeUp, transitions } from '@/utils/motion';
 
 interface Props {
   state: AppState;
@@ -385,9 +388,15 @@ export default function SelfStudy({ state }: Props) {
   }, [sessions, activeSessionId]);
 
   return (
-    <div className="space-y-6 select-none">
+    <motion.div
+      variants={staggerContainer}
+      initial="hidden"
+      animate="show"
+      className="space-y-6 select-none"
+    >
       {/* Header Banner */}
-      <div
+      <motion.div
+        variants={itemFadeUp}
         className="rounded-3xl p-6 sm:p-8 border shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6"
         style={{
           background: 'linear-gradient(135deg, #131722 0%, #1e1b4b 60%, #0f172a 100%)',
@@ -400,7 +409,7 @@ export default function SelfStudy({ state }: Props) {
             <span>Productive Self Study & Timetable</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-3">
-            Self Study Focus Lab
+            <TextReveal text="Self Study Focus Lab" />
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
             Plan your daily study timetable, track real-time focus sessions with active study timers,
@@ -409,26 +418,30 @@ export default function SelfStudy({ state }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 z-10">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.04, y: -2 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => handleOpenAddModal()}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer shadow-lg shadow-indigo-600/30 transition-all hover:scale-[1.02]"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer shadow-lg shadow-indigo-600/30 transition-colors"
           >
             <Plus size={16} weight="bold" />
             <span>Add Study Session</span>
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.08, rotate: 45 }}
+            whileTap={{ scale: 0.92 }}
             onClick={() => {
               setIsRefreshing(true);
               fetchData();
             }}
             disabled={isRefreshing}
-            className="p-2.5 rounded-xl text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 cursor-pointer transition-all"
+            className="p-2.5 rounded-xl text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 cursor-pointer transition-colors"
             title="Refresh Data"
           >
             <ArrowsClockwise size={18} className={isRefreshing ? 'animate-spin text-indigo-400' : ''} />
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
 
       {/* --- Live Interactive Study Timer Card --- */}
       <div
@@ -688,61 +701,88 @@ export default function SelfStudy({ state }: Props) {
       </div>
 
       {/* --- Daily Study Summary Stats Grid --- */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="rounded-2xl p-4 border" style={{ background: '#161b22', borderColor: '#2d3748' }}>
+      <motion.div variants={itemFadeUp} className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <motion.div
+          whileHover={{ y: -4, scale: 1.02, borderColor: 'rgba(99, 102, 241, 0.4)' }}
+          className="rounded-2xl p-4 border transition-colors shadow-sm"
+          style={{ background: '#161b22', borderColor: '#2d3748' }}
+        >
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-xs font-semibold">Planned Study</span>
             <Clock size={16} className="text-indigo-400" />
           </div>
           <div className="text-2xl font-black text-white font-mono">
-            {Math.floor(dateMetrics.planned / 60)}h {dateMetrics.planned % 60}m
+            <AnimatedCounter
+              value={dateMetrics.planned}
+              formatter={val => `${Math.floor(val / 60)}h ${Math.round(val % 60)}m`}
+            />
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
             Total target for {selectedDate === todayStr ? 'today' : selectedDate}
           </div>
-        </div>
+        </motion.div>
 
-        <div className="rounded-2xl p-4 border" style={{ background: '#161b22', borderColor: '#2d3748' }}>
+        <motion.div
+          whileHover={{ y: -4, scale: 1.02, borderColor: 'rgba(16, 185, 129, 0.4)' }}
+          className="rounded-2xl p-4 border transition-colors shadow-sm"
+          style={{ background: '#161b22', borderColor: '#2d3748' }}
+        >
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-xs font-semibold">Actual Study</span>
             <Fire size={16} className="text-emerald-400" />
           </div>
           <div className="text-2xl font-black text-emerald-400 font-mono">
-            {Math.floor(dateMetrics.actual / 60)}h {dateMetrics.actual % 60}m
+            <AnimatedCounter
+              value={dateMetrics.actual}
+              formatter={val => `${Math.floor(val / 60)}h ${Math.round(val % 60)}m`}
+            />
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
             Logged focus duration
           </div>
-        </div>
+        </motion.div>
 
-        <div className="rounded-2xl p-4 border" style={{ background: '#161b22', borderColor: '#2d3748' }}>
+        <motion.div
+          whileHover={{ y: -4, scale: 1.02, borderColor: 'rgba(245, 158, 11, 0.4)' }}
+          className="rounded-2xl p-4 border transition-colors shadow-sm"
+          style={{ background: '#161b22', borderColor: '#2d3748' }}
+        >
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-xs font-semibold">Remaining Study</span>
             <Hourglass size={16} className="text-amber-400" />
           </div>
           <div className="text-2xl font-black text-amber-400 font-mono">
-            {Math.floor(dateMetrics.remaining / 60)}h {dateMetrics.remaining % 60}m
+            <AnimatedCounter
+              value={dateMetrics.remaining}
+              formatter={val => `${Math.floor(val / 60)}h ${Math.round(val % 60)}m`}
+            />
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
             Planned balance pending
           </div>
-        </div>
+        </motion.div>
 
-        <div className="rounded-2xl p-4 border" style={{ background: '#161b22', borderColor: '#2d3748' }}>
+        <motion.div
+          whileHover={{ y: -4, scale: 1.02, borderColor: 'rgba(99, 102, 241, 0.4)' }}
+          className="rounded-2xl p-4 border transition-colors shadow-sm"
+          style={{ background: '#161b22', borderColor: '#2d3748' }}
+        >
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-xs font-semibold">Completed Sessions</span>
             <CheckCircle size={16} className="text-indigo-400" />
           </div>
-          <div className="text-2xl font-black text-white font-mono">
-            {dateMetrics.completedCount} / {dateMetrics.totalCount}
+          <div className="text-2xl font-black text-white font-mono flex items-center gap-1.5">
+            <AnimatedCounter value={dateMetrics.completedCount} />
+            <span className="text-slate-500 font-normal">/</span>
+            <span>{dateMetrics.totalCount}</span>
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
             {dateMetrics.totalCount > 0
               ? `${Math.round((dateMetrics.completedCount / dateMetrics.totalCount) * 100)}% completion rate`
               : 'No sessions scheduled'}
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* --- Weekly Study Overview Bar Chart --- */}
       {summary?.weeklyTrend && (
@@ -1283,6 +1323,6 @@ export default function SelfStudy({ state }: Props) {
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }

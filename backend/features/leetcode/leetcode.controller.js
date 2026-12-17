@@ -48,10 +48,70 @@ async function getDailyHistory(req, res, next) {
   }
 }
 
+async function getDsaTopics(req, res, next) {
+  try {
+    const topics = leetcodeService.getDsaTopics();
+    return success(res, { topics });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getTopicProblems(req, res, next) {
+  try {
+    const result = await leetcodeService.getTopicProblems(req.user?.id, req.query);
+    return success(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updatePracticeStatus(req, res, next) {
+  try {
+    const record = await leetcodeService.updatePracticeStatus(req.user.id, req.body);
+    return success(res, { record, message: 'Problem status updated' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getPracticeLog(req, res, next) {
+  try {
+    const log = await leetcodeService.getPracticeLog(req.user.id, req.query);
+    return success(res, log);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function syncPracticeWithProfile(req, res, next) {
+  try {
+    const result = await leetcodeService.syncPracticeWithProfile(req.user.id);
+    return success(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getPrepGuide(req, res, next) {
+  try {
+    const guide = leetcodeService.getPrepGuide();
+    return success(res, { guide });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   getDailyProblem,
   getUserProfile,
   connectAccount,
   updateDailyStatus,
   getDailyHistory,
+  getDsaTopics,
+  getTopicProblems,
+  updatePracticeStatus,
+  getPracticeLog,
+  syncPracticeWithProfile,
+  getPrepGuide,
 };
