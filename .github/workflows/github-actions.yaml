@@ -35,3 +35,30 @@ jobs:
 
       - name: Build React application
         run: npm run build
+
+
+  build-backend:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+
+        working-directory: ./backend
+
+    steps:
+
+      - name: checkout code
+        uses: actions/checkout@v6
+
+      - name: setup node js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22-alpine
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: install dependencies
+        run: npm ci
+
+      - name: Run backend tests
+        run: npm test
