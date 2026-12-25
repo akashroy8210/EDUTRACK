@@ -16,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
 
     defaults:
-      working-directory: ./Frontend
+      run:
+        working-directory: ./Frontend
 
     steps:
       - name: Checkout code
