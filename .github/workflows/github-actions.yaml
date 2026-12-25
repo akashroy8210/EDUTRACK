@@ -15,6 +15,9 @@ jobs:
   deploy-frontend:
     runs-on: ubuntu-latest
 
+    defaults:
+      working-directory: ./Frontend
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -24,12 +27,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-        working-directory: ./Frontend
+          cache-dependency-path: Frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
-        working-directory: ./Frontend
 
       - name: Build React application
         run: npm run build
-        working-directory: ./Frontend
