@@ -14,20 +14,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      -name : Checkout code
-      uses: actions/Checkout@v6
+      - name : Checkout code
+        uses: actions/Checkout@v6
 
-      -name : setup nodejs
-      uses: actions/setup-node@v6
-      with:
-        node-version: 22-alpine
-        cache : npm
+      - name : setup nodejs
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22-alpine
+          cache : npm
       
 
-      -name : install dependencies
-      run : npm ci
+      - name : install dependencies
+        run : npm ci
 
 
-      -name : build react application
-      run : npm run build
+      - name : build react application
+        run : npm run build
 
