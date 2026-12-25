@@ -15,8 +15,6 @@ jobs:
   deploy-frontend:
     runs-on: ubuntu-latest
 
-    working-directory: ./frontend
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
