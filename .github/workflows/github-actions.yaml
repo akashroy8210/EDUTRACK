@@ -1,10 +1,12 @@
-name : Frontend Deploy
+
+name: Frontend Deploy
 
 on:
-  push: 
+  push:
     branches:
       - main
       - akash
+
   pull_request:
     branches:
       - main
@@ -13,21 +15,20 @@ jobs:
   deploy-frontend:
     runs-on: ubuntu-latest
 
-    steps:
-      - name : Checkout code
-        uses: actions/Checkout@v6
+    working-directory: ./frontend
 
-      - name : setup nodejs
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 22-alpine
-          cache : npm
-      
+          node-version: 22
+          cache: npm
 
-      - name : install dependencies
-        run : npm ci
+      - name: Install dependencies
+        run: npm ci
 
-
-      - name : build react application
-        run : npm run build
-
+      - name: Build React application
+        run: npm run build
